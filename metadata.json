@@ -1,0 +1,6 @@
+{
+  "name": "Azmeel Travels & CMS",
+  "description": "Holiday packages, travel services, destination guides, and an integrated visual CMS dashboard for Azmeel Travels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
