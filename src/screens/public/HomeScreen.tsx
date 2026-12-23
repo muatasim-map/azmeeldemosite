@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,7 +13,6 @@ import {
   Ship,
   ArrowRight,
   Phone,
-  MessageCircle,
   MapPin,
   Pause,
   Play,
@@ -26,8 +28,11 @@ import {
 import { useStore } from '../../context/StoreContext';
 import { SmartImage } from '../../components/SmartImage';
 import { GuideReaderModal } from '../../components/GuideReaderModal';
+import { TravelBannerWatermark, WhatsAppIcon } from '../../components/TravelSvgArt';
 import { IMG } from '../../data/seed';
 import { HolidayPackage, ScreenId, SeasonalOffer, TravelGuidePost } from '../../types';
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const CONTAINER = 'max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8';
 
@@ -48,7 +53,7 @@ function SectionHeader({
 }) {
   const isDark = tone === 'dark';
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 sm:mb-8">
+    <div data-gsap="reveal" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 sm:mb-8">
       <div className="max-w-2xl">
         <h2
           className={`text-2xl sm:text-[32px] font-bold tracking-tight leading-[1.15] ${
@@ -221,6 +226,7 @@ export function HomeScreen() {
   const [activeGuide, setActiveGuide] = useState<TravelGuidePost | null>(null);
   const touchStartX = useRef<number | null>(null);
   const destRailRef = useRef<HTMLDivElement>(null);
+  const homeRef = useRef<HTMLDivElement>(null);
 
   const activeIndex = enabledCampaigns.length > 0 ? slideIdx % enabledCampaigns.length : 0;
 
@@ -235,6 +241,108 @@ export function HomeScreen() {
   const orderedSections = useMemo(
     () => [...publicState.homepageSections].filter((s) => s.visible).sort((a, b) => a.order - b.order),
     [publicState.homepageSections]
+  );
+
+  // Bold cinematic GSAP + ScrollTrigger choreography (respects prefers-reduced-motion)
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        // 1. Hairline scroll progress bar
+        gsap.fromTo(
+          '[data-gsap="scroll-progress"]',
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: homeRef.current,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 0.15,
+            },
+          }
+        );
+
+        // 2. Hero continuous scroll-scrubbed parallax
+        const heroMedia = gsap.utils.toArray<HTMLElement>('[data-gsap="hero-parallax"]');
+        if (heroMedia.length > 0) {
+          gsap.to(heroMedia, {
+            yPercent: 14,
+            scale: 1.05,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '[data-gsap="hero-section"]',
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          });
+        }
+
+        // 3. Dramatic section header & editorial block reveals
+        gsap.utils.toArray<HTMLElement>('[data-gsap="reveal"]').forEach((el) => {
+          gsap.from(el, {
+            y: 36,
+            opacity: 0,
+            duration: 0.85,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              once: true,
+            },
+          });
+        });
+
+        // 4. Rippling staggered card reveals via ScrollTrigger.batch
+        const cards = gsap.utils.toArray<HTMLElement>('[data-gsap="card"]');
+        if (cards.length > 0) {
+          gsap.set(cards, { opacity: 0, y: 40, scale: 0.97 });
+          ScrollTrigger.batch(cards, {
+            start: 'top 88%',
+            interval: 0.08,
+            batchMax: 4,
+            once: true,
+            onEnter: (batch) =>
+              gsap.to(batch, {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.72,
+                stagger: 0.08,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity',
+                overwrite: true,
+              }),
+          });
+        }
+
+        // 5. Continuous scrubbed depth parallax on feature banners & stage images
+        gsap.utils.toArray<HTMLElement>('[data-gsap="parallax-media"]').forEach((el) => {
+          gsap.fromTo(
+            el,
+            { yPercent: -8, scale: 1.12 },
+            {
+              yPercent: 8,
+              scale: 1.12,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: el.parentElement || el,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
+            }
+          );
+        });
+      });
+
+      return () => mm.revert();
+    },
+    { scope: homeRef, dependencies: [orderedSections.length], revertOnUpdate: true }
   );
 
   const publishedPackages = useMemo(
@@ -397,17 +505,21 @@ export function HomeScreen() {
     <button
       key={pkg.id}
       type="button"
+      data-gsap="card"
       onClick={() => navigate('package-detail', pkg.slug)}
-      className="w-[292px] sm:w-[316px] shrink-0 snap-start group bg-white rounded-xl overflow-hidden text-left shadow-xs hover:shadow-lg ring-1 ring-[#E2E8F0] hover:ring-[#1A438B]/45 transition-all duration-200 cursor-pointer flex flex-col"
+      className="w-[292px] sm:w-[316px] shrink-0 snap-start group bg-white rounded-2xl overflow-hidden text-left shadow-xs hover:shadow-xl hover:-translate-y-1 ring-1 ring-[#E2E8F0] hover:ring-[#1A438B]/40 transition-all duration-300 ease-out cursor-pointer flex flex-col"
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-[#E2E8F0]">
         <SmartImage
           src={pkg.coverImage}
           alt={pkg.title}
-          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-75" />
-        <div className="absolute bottom-3 left-3.5 text-white text-xs font-medium flex items-center gap-1.5">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1B3A]/65 via-transparent to-black/10 opacity-85" />
+        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-xs text-[10px] font-bold uppercase tracking-wider text-[#0E2247] shadow-xs">
+          {pkg.collection}
+        </span>
+        <div className="absolute bottom-3 left-3.5 text-white text-xs font-semibold flex items-center gap-1.5 drop-shadow-xs">
           <MapPin className="w-3.5 h-3.5 text-[#F58A27] shrink-0" aria-hidden="true" />
           <span>{pkg.country}</span>
         </div>
@@ -415,8 +527,7 @@ export function HomeScreen() {
 
       <div className="p-5 flex-1 flex flex-col">
         <div className="flex items-center gap-1.5 text-xs text-[#64748B] mb-2">
-          <span>{pkg.collection}</span>
-          <span aria-hidden="true">·</span>
+          <Clock className="w-3.5 h-3.5 text-[#0E7490] shrink-0" aria-hidden="true" />
           <span className="font-mono tabular-nums">
             {pkg.nights} Nights / {pkg.days} Days
           </span>
@@ -454,17 +565,18 @@ export function HomeScreen() {
     <button
       key={o.id}
       type="button"
+      data-gsap="card"
       onClick={() => navigate(o.targetScreen, o.targetParam)}
       className={`group relative ${
         tall ? 'min-h-[340px] sm:min-h-[420px]' : 'min-h-[200px] sm:min-h-[220px]'
-      } w-full rounded-2xl overflow-hidden text-left cursor-pointer`}
+      } w-full rounded-2xl overflow-hidden text-left cursor-pointer shadow-sm hover:shadow-xl hover:-translate-y-0.5 ring-1 ring-[#E2E8F0]/60 transition-all duration-300 ease-out`}
     >
       <SmartImage
         src={o.image}
         alt={o.title}
-        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0B1B3A]/92 via-[#0E2247]/35 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#08152E]/94 via-[#0E2247]/40 to-black/10" />
       <div className={`absolute bottom-0 left-0 right-0 ${tall ? 'p-6 sm:p-8' : 'p-5 sm:p-6'} text-white`}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-[#FBBF24] mb-1.5">
           {o.badge && <span>{o.badge}</span>}
@@ -486,7 +598,13 @@ export function HomeScreen() {
   );
 
   return (
-    <div className="bg-[#F4F6FA]">
+    <div ref={homeRef} className="bg-[#F4F6FA] relative">
+      {/* Hairline scroll-progress indicator */}
+      <div
+        data-gsap="scroll-progress"
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 z-50 h-[2.5px] origin-left scale-x-0 pointer-events-none bg-gradient-to-r from-[#1A438B] via-[#0E7490] to-[#F58A27]"
+      />
       {orderedSections.map((section) => {
         /* -----------------------------------------------------------
          * 1. SEASONAL HERO CAROUSEL
@@ -495,6 +613,7 @@ export function HomeScreen() {
           return (
             <section
               key={section.id}
+              data-gsap="hero-section"
               aria-roledescription="carousel"
               aria-label="Featured seasonal campaigns"
               onMouseEnter={() => setPaused(true)}
@@ -541,14 +660,16 @@ export function HomeScreen() {
                       isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
                     }`}
                   >
-                    <SmartImage
-                      src={camp.image}
-                      alt={camp.artworkAlt || camp.headline}
-                      loading={idx === 0 ? 'eager' : 'lazy'}
-                      className={`w-full h-full object-cover object-center transition-transform duration-[6500ms] ease-out ${
-                        isActive ? 'scale-100' : 'scale-105'
-                      }`}
-                    />
+                    <div data-gsap="hero-parallax" className="absolute inset-0 will-change-transform">
+                      <SmartImage
+                        src={camp.image}
+                        alt={camp.artworkAlt || camp.headline}
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        className={`w-full h-full object-cover object-center ${
+                          isActive ? 'hero-ken-burns' : 'scale-105'
+                        }`}
+                      />
+                    </div>
                     {isArtwork ? (
                       <button
                         type="button"
@@ -561,7 +682,7 @@ export function HomeScreen() {
                     ) : (
                       <>
                         <div className={`absolute inset-0 bg-gradient-to-r ${scrim}`} />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1B3A]/55 via-transparent to-black/15" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#08152E]/70 via-transparent to-[#08152E]/25" />
                         <div className={`absolute inset-0 ${CONTAINER} flex flex-col justify-center pb-14 sm:pb-16`}>
                           <div
                             className={`max-w-2xl text-white transition-all duration-500 ${
@@ -569,14 +690,14 @@ export function HomeScreen() {
                             }`}
                           >
                             {camp.badgeText && (
-                              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-[#FBBF24] mb-3">
-                                <span className="w-6 h-px bg-[#F58A27]" aria-hidden="true" />
+                              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 backdrop-blur-xs border border-white/20 text-[11px] sm:text-xs font-semibold tracking-wide text-[#FBBF24] mb-4">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#F58A27]" aria-hidden="true" />
                                 <span>{camp.badgeText}</span>
                               </div>
                             )}
                             <h1
-                              className="font-extrabold tracking-tight leading-[1.06] mb-3.5"
-                              style={{ fontSize: 'clamp(2.05rem, 4.1vw, 3.45rem)' }}
+                              className="font-extrabold tracking-tight leading-[1.05] mb-3.5 drop-shadow-xs"
+                              style={{ fontSize: 'clamp(2.1rem, 4.2vw, 3.6rem)' }}
                             >
                               {camp.headline}
                             </h1>
@@ -587,7 +708,7 @@ export function HomeScreen() {
                               <button
                                 type="button"
                                 onClick={() => navigate(camp.ctaTarget, camp.ctaParam)}
-                                className="inline-flex items-center gap-2 px-6 py-3 bg-[#F58A27] hover:bg-[#e07918] text-white text-sm font-bold rounded-lg shadow-md transition-colors whitespace-nowrap cursor-pointer"
+                                className="inline-flex items-center gap-2 px-6 py-3 bg-[#F58A27] hover:bg-[#e07918] text-white text-sm font-bold rounded-xl shadow-lg shadow-[#F58A27]/25 transition-all whitespace-nowrap cursor-pointer"
                               >
                                 {camp.ctaLabel}
                                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -764,16 +885,17 @@ export function HomeScreen() {
                   <button
                     type="button"
                     onClick={() => navigate(offers[0].targetScreen, offers[0].targetParam)}
-                    className="w-full group bg-[#0E2247] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch text-left cursor-pointer shadow-md"
+                    className="relative w-full group bg-[#0E2247] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch text-left cursor-pointer shadow-lg hover:shadow-xl transition-shadow duration-300"
                   >
-                    <div className="lg:col-span-7 min-h-[280px] sm:min-h-[360px] overflow-hidden">
+                    <TravelBannerWatermark className="hidden lg:block absolute inset-0 w-full h-full opacity-65" />
+                    <div className="relative z-10 lg:col-span-7 min-h-[280px] sm:min-h-[360px] overflow-hidden">
                       <SmartImage
                         src={offers[0].image}
                         alt={offers[0].title}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                       />
                     </div>
-                    <div className="lg:col-span-5 p-7 sm:p-10 text-white flex flex-col justify-center">
+                    <div className="relative z-10 lg:col-span-5 p-7 sm:p-10 text-white flex flex-col justify-center">
                       <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#FBBF24] mb-2">
                         {offers[0].badge && <span>{offers[0].badge}</span>}
                         {offers[0].badge && <span aria-hidden="true">·</span>}
@@ -1090,13 +1212,15 @@ export function HomeScreen() {
                   {/* Left: Featured City Stage */}
                   <div
                     key={activeCity.id}
-                    className="lg:col-span-7 xl:col-span-8 relative min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] rounded-2xl overflow-hidden bg-[#0E2247] shadow-md animate-fade-in"
+                    className="group/stage lg:col-span-7 xl:col-span-8 relative min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] rounded-2xl overflow-hidden bg-[#0E2247] shadow-xl ring-1 ring-[#0E2247]/15 animate-fade-in"
                   >
-                    <SmartImage
-                      src={activeCity.heroImage}
-                      alt={activeCity.name}
-                      className="w-full h-full object-cover object-center"
-                    />
+                    <div data-gsap="parallax-media" className="absolute inset-0 will-change-transform">
+                      <SmartImage
+                        src={activeCity.heroImage}
+                        alt={activeCity.name}
+                        className="w-full h-full object-cover object-center group-hover/stage:scale-[1.03] transition-transform duration-1000 ease-out"
+                      />
+                    </div>
                     <div className="absolute inset-0 bg-gradient-to-t from-[#08152E]/95 via-[#0E2247]/40 to-[#0E2247]/20" />
 
                     {/* Top rank indicator */}
@@ -1299,8 +1423,9 @@ export function HomeScreen() {
         if (section.key === 'customized_banner') {
           return (
             <section key={section.id} className={`${CONTAINER} pb-14 sm:pb-18`}>
-              <div className="bg-[#0E2247] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-lg">
-                <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12 text-white flex flex-col justify-center">
+              <div className="relative bg-[#0E2247] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-lg">
+                <TravelBannerWatermark className="hidden lg:block absolute inset-0 w-full h-full opacity-75" />
+                <div className="relative z-10 lg:col-span-7 p-7 sm:p-10 lg:p-12 text-white flex flex-col justify-center">
                   <div className="flex items-center gap-2.5 text-xs font-semibold text-[#FBBF24] mb-3">
                     <span className="w-6 h-px bg-[#F58A27]" aria-hidden="true" />
                     <span>Tailor-Made Travel Desk</span>
@@ -1344,17 +1469,19 @@ export function HomeScreen() {
                       onClick={() => openContact('Custom Trip Desk')}
                       className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/25 transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      <MessageCircle className="w-4 h-4 text-[#4ADE80]" aria-hidden="true" />
+                      <WhatsAppIcon className="w-4 h-4 text-[#4ADE80]" />
                       Speak to an Advisor
                     </button>
                   </div>
                 </div>
-                <div className="lg:col-span-5 min-h-[260px] lg:min-h-[400px] overflow-hidden">
-                  <SmartImage
-                    src={IMG.customPlanning}
-                    alt="Custom travel planning"
-                    className="w-full h-full object-cover"
-                  />
+                <div className="lg:col-span-5 min-h-[260px] lg:min-h-[400px] overflow-hidden relative">
+                  <div data-gsap="parallax-media" className="w-full h-full will-change-transform">
+                    <SmartImage
+                      src={IMG.customPlanning}
+                      alt="Custom travel planning"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
               </div>
             </section>
@@ -1484,14 +1611,15 @@ export function HomeScreen() {
                     <button
                       key={g.id}
                       type="button"
+                      data-gsap="card"
                       onClick={() => setActiveGuide(g)}
-                      className="group text-left flex flex-col cursor-pointer"
+                      className="group text-left flex flex-col cursor-pointer rounded-2xl transition-transform duration-300 hover:-translate-y-0.5"
                     >
-                      <div className="aspect-[16/10] rounded-xl bg-[#E2E8F0] overflow-hidden mb-4">
+                      <div className="aspect-[16/10] rounded-2xl bg-[#E2E8F0] overflow-hidden mb-4 shadow-xs ring-1 ring-[#E2E8F0] group-hover:shadow-lg transition-shadow duration-300">
                         <SmartImage
                           src={g.image}
                           alt={g.title}
-                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                         />
                       </div>
                       <div className="flex items-center gap-2 text-xs text-[#64748B] mb-2">
@@ -1586,7 +1714,7 @@ export function HomeScreen() {
                     onClick={() => openContact('WhatsApp Travel Desk')}
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-sm font-bold transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                    <WhatsAppIcon className="w-4 h-4" />
                     Chat on WhatsApp
                   </button>
                   <button

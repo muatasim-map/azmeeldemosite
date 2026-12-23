@@ -2,13 +2,12 @@ import {
   ArrowRight,
   Compass,
   MapPin,
-  MessageCircle,
   Phone,
   Ship,
-  Sparkles,
   FileText,
   Calendar,
 } from 'lucide-react';
+import { AiConciergeEmblem, WhatsAppIcon } from '../TravelSvgArt';
 import {
   AssistanceActionType,
   AssistantMetaPayload,
@@ -198,7 +197,7 @@ function ActionButton({
         onClick={() => onContact('Azmeel AI — WhatsApp Support')}
         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-[11px] font-bold transition-colors cursor-pointer"
       >
-        <MessageCircle className="w-3 h-3" aria-hidden="true" />
+        <WhatsAppIcon className="w-3.5 h-3.5" />
         <span>{isRtl ? 'واتساب' : 'WhatsApp'}</span>
       </button>
     );
@@ -222,7 +221,7 @@ function ActionButton({
         onClick={() => onNavigate('customized')}
         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FFF4EB] hover:bg-[#F58A27] text-[#B45309] hover:text-white border border-[#F58A27]/30 text-[11px] font-bold transition-colors cursor-pointer"
       >
-        <Sparkles className="w-3 h-3" aria-hidden="true" />
+        <AiConciergeEmblem className="w-3.5 h-3.5" />
         <span>{isRtl ? 'رحلة مخصصة' : 'Customize Trip'}</span>
       </button>
     );

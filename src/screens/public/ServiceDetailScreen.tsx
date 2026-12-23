@@ -14,13 +14,13 @@ import {
   Compass,
   CheckCircle2,
   Info,
-  MessageCircle,
   Phone,
   ArrowRight,
   AlertCircle,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { SmartImage } from '../../components/SmartImage';
+import { RouteStepConnector, TravelBannerWatermark, WhatsAppIcon } from '../../components/TravelSvgArt';
 
 const iconMap = {
   plane: Plane,
@@ -131,7 +131,7 @@ export function ServiceDetailScreen({ slug }: { slug?: string }) {
               onClick={() => openContact(`${service.name} Desk`)}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#F58A27] hover:bg-[#e07918] text-white text-sm font-bold transition-colors cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4" />
+              <WhatsAppIcon className="w-4 h-4" />
               Speak with {service.name} Desk
             </button>
             <button
@@ -261,7 +261,9 @@ export function ServiceDetailScreen({ slug }: { slug?: string }) {
           <h2 className="text-2xl font-extrabold text-[#0E2247] tracking-tight mb-8">
             How {service.name} Works With Azmeel
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:divide-x divide-[#E2E8F0]">
+          <div className="relative">
+            <RouteStepConnector className="hidden md:block absolute -top-5 left-0 right-0 w-full h-11 opacity-75" />
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8 md:divide-x divide-[#E2E8F0]">
             {service.processSteps.map((st, idx) => (
               <div key={st.step} className={idx > 0 ? 'md:pl-8' : ''}>
                 <div className="font-mono tabular-nums text-3xl font-extrabold text-[#F58A27]/90 leading-none mb-3">
@@ -271,6 +273,7 @@ export function ServiceDetailScreen({ slug }: { slug?: string }) {
                 <p className="text-sm text-[#475569] leading-relaxed">{st.description}</p>
               </div>
             ))}
+            </div>
           </div>
         </div>
       </section>
@@ -360,8 +363,9 @@ export function ServiceDetailScreen({ slug }: { slug?: string }) {
       </section>
 
       {/* Band 8: Full-Bleed Direct Assistance */}
-      <section className="bg-[#0E2247] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <section className="relative overflow-hidden bg-[#0E2247] text-white">
+        <TravelBannerWatermark className="absolute inset-0 w-full h-full opacity-75" />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl font-extrabold tracking-tight">
               Ready to arrange your {service.name.toLowerCase()}?
@@ -375,7 +379,7 @@ export function ServiceDetailScreen({ slug }: { slug?: string }) {
               onClick={() => openContact(`${service.name} — WhatsApp`)}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-sm font-bold transition-colors cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4" /> WhatsApp Support
+              <WhatsAppIcon className="w-4 h-4" /> WhatsApp Support
             </button>
             <button
               onClick={() => openContact(`${service.name} — Phone`)}

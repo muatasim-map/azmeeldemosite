@@ -472,6 +472,15 @@ export async function handleAssistantChat(req: NodeHttpRequest, res: NodeHttpRes
   const history = sanitizeHistory(body?.history);
   const languagePref = sanitizeLanguagePref(body?.languagePref);
   const snapshot = sanitizePublishedSnapshot(body?.knowledge);
+  const rawCtx = body?.pageContext && typeof body.pageContext === 'object' ? (body.pageContext as Record<string, unknown>) : null;
+  const pageContext =
+    rawCtx && typeof rawCtx.screen === 'string'
+      ? {
+          screen: str(rawCtx.screen, 40),
+          label: typeof rawCtx.label === 'string' ? str(rawCtx.label, 120) : undefined,
+          param: typeof rawCtx.param === 'string' ? str(rawCtx.param, 80) : undefined,
+        }
+      : undefined;
 
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), REQUEST_TIMEOUT_MS);
@@ -503,6 +512,7 @@ export async function handleAssistantChat(req: NodeHttpRequest, res: NodeHttpRes
       history,
       languagePref,
       snapshot,
+      pageContext,
       signal: abortController.signal,
       onDelta: (chunk) => {
         writeSse(res, 'delta', { text: chunk });

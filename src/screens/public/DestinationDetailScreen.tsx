@@ -9,11 +9,11 @@ import {
   ArrowRight,
   Sun,
   AlertCircle,
-  MessageCircle,
   Phone,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { SmartImage } from '../../components/SmartImage';
+import { WhatsAppIcon } from '../../components/TravelSvgArt';
 
 export function DestinationDetailScreen({ slug }: { slug?: string }) {
   const { publicState, navigate, openContact } = useStore();
@@ -388,7 +388,7 @@ export function DestinationDetailScreen({ slug }: { slug?: string }) {
               onClick={() => openContact(`${dst.name} Travel Guide — WhatsApp`)}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-sm font-bold cursor-pointer transition-colors"
             >
-              <MessageCircle className="w-4 h-4" /> WhatsApp Support
+              <WhatsAppIcon className="w-4 h-4" /> WhatsApp Support
             </button>
             <button
               onClick={() => openContact(`${dst.name} Travel Guide — Phone`)}

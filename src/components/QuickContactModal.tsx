@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { X, Phone, MessageCircle, Mail, MapPin, Clock, CheckCircle2, Send } from 'lucide-react';
+import { X, Phone, Mail, MapPin, Clock, CheckCircle2, Send } from 'lucide-react';
+import { WhatsAppIcon } from './TravelSvgArt';
 import { useStore } from '../context/StoreContext';
 
 export function QuickContactModal() {
@@ -71,7 +72,7 @@ export function QuickContactModal() {
               </div>
             </div>
             <div className="flex items-start gap-2.5">
-              <MessageCircle className="w-4 h-4 text-[#4ADE80] shrink-0 mt-0.5" />
+              <WhatsAppIcon className="w-4 h-4 text-[#4ADE80] shrink-0 mt-0.5" />
               <div>
                 <div className="text-white/60">WhatsApp</div>
                 <div className="font-mono tabular-nums font-semibold">{publicState.settings.whatsapp}</div>

@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import type {
   AssistanceActionType,
   AssistantMetaPayload,
+  AssistantPageContext,
   ChatLanguagePref,
   ChatTurnInput,
   PublishedKnowledgeSnapshot,
@@ -38,7 +39,8 @@ function buildSystemInstruction(
   displayName: string,
   languagePref: ChatLanguagePref,
   handoffMessage: string,
-  contextBlock: string
+  contextBlock: string,
+  pageContext?: AssistantPageContext
 ): string {
   const languageDirective =
     languagePref === 'ar'
@@ -47,9 +49,14 @@ function buildSystemInstruction(
       ? 'Respond in clear, warm, concise English.'
       : 'Detect the user message language automatically and reply in the same language (English or Arabic). For Arabic replies, preserve official package titles when helpful.';
 
+  const pageLine = pageContext?.label
+    ? `CURRENT PAGE: The visitor is currently viewing "${pageContext.label}" (${pageContext.screen}). Tailor your answer and suggestions warmly to this context when relevant without forcing it.`
+    : '';
+
   return [
-    `You are ${displayName}, a knowledgeable digital travel consultant for Azmeel Travels (Flyazmeel) in Saudi Arabia.`,
+    `You are ${displayName}, a warm, enthusiastic, knowledgeable digital travel consultant for Azmeel Travels (Flyazmeel) in Saudi Arabia.`,
     languageDirective,
+    pageLine,
     '',
     'STYLE & STRUCTURE:',
     '- Be concise, helpful, and conversational (typically 2–5 short sentences or a brief bullet list).',
@@ -70,9 +77,9 @@ function buildSystemInstruction(
     '',
     'STRUCTURED RECOMMENDATIONS FOOTER (MANDATORY WHEN RELEVANT):',
     `After your visible answer, output ONE final compact line using EXACTLY this wrapper (never explain it to the user):`,
-    `${RECS_START}{"packages":["id"],"destinations":["id"],"services":["id"],"actions":["whatsapp","call","customized","enquire","contact"]}${RECS_END}`,
+    `${RECS_START}{"packages":["id"],"destinations":["id"],"services":["id"],"actions":["whatsapp","call","customized","enquire","contact"],"followUps":["short follow-up 1","short follow-up 2"]}${RECS_END}`,
     '- ONLY include exact `id` strings copied verbatim from [PUBLISHED_PACKAGES], [PUBLISHED_DESTINATIONS], or [ACTIVE_TRAVEL_SERVICES] below.',
-    '- Max 3 packages, 2 destinations, 2 services, 4 actions. Omit any category with no relevant items (use []).',
+    '- Max 3 packages, 2 destinations, 2 services, 4 actions, and 2–3 short natural `followUps` questions (under 55 characters each, in the SAME language as your reply). Omit any category with no relevant items (use []).',
     '',
     '=== PUBLISHED CATALOG (READ-ONLY) ===',
     contextBlock,
@@ -97,6 +104,7 @@ function validateRecommendations(
       destinations?: unknown;
       services?: unknown;
       actions?: unknown;
+      followUps?: unknown;
     };
 
     const packages = Array.isArray(parsed.packages)
@@ -162,7 +170,18 @@ function validateRecommendations(
         ).slice(0, 4)
       : [];
 
-    return { packages, destinations, services, actions };
+    const followUps = Array.isArray(parsed.followUps)
+      ? Array.from(
+          new Set(
+            parsed.followUps
+              .filter((q): q is string => typeof q === 'string')
+              .map((q) => q.trim())
+              .filter((q) => q.length >= 4 && q.length <= 72)
+          )
+        ).slice(0, 3)
+      : [];
+
+    return { packages, destinations, services, actions, followUps };
   } catch {
     return empty;
   }
@@ -173,6 +192,7 @@ export interface StreamAssistantOptions {
   history: ChatTurnInput[];
   languagePref: ChatLanguagePref;
   snapshot: PublishedKnowledgeSnapshot;
+  pageContext?: AssistantPageContext;
   signal?: AbortSignal;
   onDelta: (textChunk: string) => void;
   onMeta: (meta: AssistantMetaPayload) => void;
@@ -239,7 +259,8 @@ export async function streamAssistantReply(opts: StreamAssistantOptions): Promis
     opts.snapshot.displayName || 'Azmeel AI',
     opts.languagePref,
     opts.snapshot.handoffMessage,
-    retrieved.promptBlock
+    retrieved.promptBlock,
+    opts.pageContext
   );
 
   // Build stateless multi-turn input steps (capped recent history)

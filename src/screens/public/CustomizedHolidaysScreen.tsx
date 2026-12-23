@@ -10,10 +10,10 @@ import {
   CheckCircle2,
   Send,
   ArrowRight,
-  MessageCircle,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { SmartImage } from '../../components/SmartImage';
+import { RouteStepConnector, TravelBannerWatermark, WhatsAppIcon } from '../../components/TravelSvgArt';
 import { IMG } from '../../data/seed';
 
 export function CustomizedHolidaysScreen() {
@@ -128,7 +128,7 @@ export function CustomizedHolidaysScreen() {
               onClick={() => openContact('Customized Holiday Desk')}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white/12 hover:bg-white/22 text-white text-sm font-semibold border border-white/25 cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4" /> Ask an Advisor
+              <WhatsAppIcon className="w-4 h-4 text-[#4ADE80]" /> Ask an Advisor
             </button>
           </div>
         </div>
@@ -228,11 +228,14 @@ export function CustomizedHolidaysScreen() {
       </section>
 
       {/* Band 4: Full-Bleed Dark 3-Step Process */}
-      <section className="bg-[#0E2247] text-white py-12 sm:py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section className="relative overflow-hidden bg-[#0E2247] text-white py-12 sm:py-14">
+        <TravelBannerWatermark className="absolute inset-0 w-full h-full opacity-75" />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F58A27] mb-2">Simple Process</p>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-8">How Customized Planning Works</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:divide-x divide-white/15">
+          <div className="relative">
+            <RouteStepConnector className="hidden md:block absolute -top-5 left-0 right-0 w-full h-11 opacity-65" />
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8 md:divide-x divide-white/15">
             {processSteps.map((st, idx) => (
               <div key={st.step} className={idx > 0 ? 'md:pl-8' : ''}>
                 <div className="font-mono tabular-nums text-3xl font-extrabold text-[#F58A27] leading-none mb-3">
@@ -242,6 +245,7 @@ export function CustomizedHolidaysScreen() {
                 <p className="text-sm text-white/75 leading-relaxed">{st.description}</p>
               </div>
             ))}
+            </div>
           </div>
         </div>
       </section>

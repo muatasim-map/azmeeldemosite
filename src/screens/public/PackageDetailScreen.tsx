@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   XCircle,
   Phone,
-  MessageCircle,
   Plane,
   ShieldCheck,
   ArrowRight,
@@ -22,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { SmartImage } from '../../components/SmartImage';
+import { WhatsAppIcon } from '../../components/TravelSvgArt';
 
 export function PackageDetailScreen({ slug }: { slug?: string }) {
   const { publicState, navigate, addInquiry, notify, openContact } = useStore();
@@ -530,7 +530,7 @@ export function PackageDetailScreen({ slug }: { slug?: string }) {
                   onClick={() => openContact(`${pkg.title} — WhatsApp`)}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold transition-colors cursor-pointer"
                 >
-                  <MessageCircle className="w-4 h-4" />
+                  <WhatsAppIcon className="w-4 h-4" />
                   Chat on WhatsApp Support
                 </button>
                 <button

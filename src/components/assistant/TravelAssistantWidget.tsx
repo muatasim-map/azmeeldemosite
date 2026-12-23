@@ -1,19 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  Compass,
-  MessageCircle,
+  Check,
+  Copy,
   Minus,
   Phone,
   RotateCcw,
   Send,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
+import {
+  AiConciergeEmblem,
+  AiFlightThinkingLoader,
+  AiHeaderWatermark,
+  AiWelcomeIllustration,
+  WhatsAppIcon,
+} from '../TravelSvgArt';
 import { useStore } from '../../context/StoreContext';
 import {
   AssistantMetaPayload,
+  AssistantPageContext,
   ChatLanguagePref,
   ChatMessage,
   ChatTurnInput,
@@ -32,6 +39,45 @@ import {
 import { AssistantCardsBlock } from './AssistantCards';
 
 const MAX_INPUT_CHARS = MAX_CHAT_MESSAGE_CHARS;
+const HISTORY_STORAGE_KEY = 'azmeel_ai_history_v1';
+const MAX_SAVED_MESSAGES = 20;
+
+function loadSavedMessages(): ChatMessage[] {
+  try {
+    const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (m): m is ChatMessage =>
+          Boolean(m) &&
+          typeof m === 'object' &&
+          typeof (m as ChatMessage).id === 'string' &&
+          ((m as ChatMessage).role === 'user' || (m as ChatMessage).role === 'assistant') &&
+          typeof (m as ChatMessage).text === 'string'
+      )
+      .slice(-MAX_SAVED_MESSAGES)
+      .map((m) => ({ ...m, streaming: false }));
+  } catch {
+    return [];
+  }
+}
+
+function buildWhatsAppSummaryUrl(whatsappNumber: string, recentMessages: ChatMessage[], pageLabel?: string): string | null {
+  const digits = whatsappNumber.replace(/[^\d]/g, '');
+  if (digits.length < 8) return null;
+  const userQueries = recentMessages
+    .filter((m) => m.role === 'user' && m.text.trim())
+    .slice(-3)
+    .map((m) => `• ${m.text.trim().slice(0, 120)}`);
+  const lines = [
+    'Hello Azmeel Travels! I chatted with Azmeel AI and would like advisor assistance.',
+    pageLabel ? `Viewing: ${pageLabel}` : '',
+    userQueries.length > 0 ? `My questions:\n${userQueries.join('\n')}` : '',
+  ].filter(Boolean);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n\n'))}`;
+}
 
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -50,8 +96,16 @@ function renderMessageText(text: string) {
         if (!line) {
           return <div key={idx} className="h-1" aria-hidden="true" />;
         }
+        const isHeading = /^#{1,3}\s+/.test(line);
         const isBullet = /^[-*•]\s+/.test(line);
-        const cleanLine = isBullet ? line.replace(/^[-*•]\s+/, '') : line;
+        const numberedMatch = line.match(/^(\d+)\.\s+(.*)$/);
+        const cleanLine = isHeading
+          ? line.replace(/^#{1,3}\s+/, '')
+          : isBullet
+          ? line.replace(/^[-*•]\s+/, '')
+          : numberedMatch
+          ? numberedMatch[2]
+          : line;
         // Render simple **bold** spans safely without HTML injection
         const parts = cleanLine.split(/(\*\*[^*]+\*\*)/g);
         const rendered = parts.map((part, pIdx) => {
@@ -65,10 +119,27 @@ function renderMessageText(text: string) {
           return <React.Fragment key={pIdx}>{part}</React.Fragment>;
         });
 
+        if (isHeading) {
+          return (
+            <h4 key={idx} className="text-[13px] font-extrabold text-[#0E2247] pt-1">
+              {rendered}
+            </h4>
+          );
+        }
         if (isBullet) {
           return (
             <div key={idx} className="flex items-start gap-2">
               <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#F58A27] shrink-0" aria-hidden="true" />
+              <span className="flex-1">{rendered}</span>
+            </div>
+          );
+        }
+        if (numberedMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2">
+              <span className="font-mono text-[11px] font-bold text-[#0E7490] mt-0.5 shrink-0">
+                {numberedMatch[1]}.
+              </span>
               <span className="flex-1">{rendered}</span>
             </div>
           );
@@ -80,19 +151,57 @@ function renderMessageText(text: string) {
 }
 
 export function TravelAssistantWidget() {
-  const { publicState, navigate, openContact } = useStore();
+  const { publicState, nav, navigate, openContact } = useStore();
   const assistantSettings = useMemo(() => resolveAssistantSettings(publicState), [publicState]);
   const starters = useMemo(
     () => resolveDynamicStarters(publicState, assistantSettings),
     [publicState, assistantSettings]
   );
 
+  const pageContext = useMemo<AssistantPageContext>(() => {
+    if (nav.screen === 'package-detail' && nav.param) {
+      const pkg = publicState.packages.find((p) => p.slug === nav.param || p.id === nav.param);
+      if (pkg) return { screen: nav.screen, param: nav.param, label: `Package: ${pkg.title}` };
+    }
+    if (nav.screen === 'destination' && nav.param) {
+      const dst = publicState.destinations.find((d) => d.slug === nav.param || d.id === nav.param);
+      if (dst) return { screen: nav.screen, param: nav.param, label: `Destination: ${dst.name}` };
+    }
+    if (nav.screen === 'service' && nav.param) {
+      const svc = publicState.services.find((s) => s.slug === nav.param || s.id === nav.param);
+      if (svc) return { screen: nav.screen, param: nav.param, label: `Service: ${svc.name}` };
+    }
+    const labels: Record<string, string> = {
+      home: 'Home Page',
+      packages: 'Holiday Packages',
+      customized: 'Customized Holidays',
+      destinations: 'Destination Discovery',
+    };
+    return { screen: nav.screen, param: nav.param, label: labels[nav.screen] };
+  }, [nav.screen, nav.param, publicState.packages, publicState.destinations, publicState.services]);
+
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [nudgeDismissed, setNudgeDismissed] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [langPref, setLangPref] = useState<ChatLanguagePref>(assistantSettings.preferredLanguage);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadSavedMessages());
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
+
+  // Persist completed messages in localStorage so travelers can resume across reloads
+  useEffect(() => {
+    try {
+      const toSave = messages.filter((m) => !m.streaming && !m.error).slice(-MAX_SAVED_MESSAGES);
+      if (toSave.length > 0) {
+        window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(toSave));
+      } else {
+        window.localStorage.removeItem(HISTORY_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [messages]);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -167,7 +276,31 @@ export function TravelAssistantWidget() {
     setStreaming(false);
     setMessages([]);
     setInput('');
+    try {
+      window.localStorage.removeItem(HISTORY_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
+
+  const handleCopyReply = useCallback(async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  }, []);
+
+  const handleWhatsAppSummary = useCallback(() => {
+    const waUrl = buildWhatsAppSummaryUrl(publicState.settings.whatsapp, messages, pageContext.label);
+    if (waUrl) {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      openContact('Azmeel AI — WhatsApp Support');
+    }
+  }, [publicState.settings.whatsapp, messages, pageContext.label, openContact]);
 
   const sendMessage = useCallback(
     async (rawText: string, options?: { isRetry?: boolean; replaceAssistantId?: string }) => {
@@ -242,6 +375,7 @@ export function TravelAssistantWidget() {
             history,
             languagePref: langPref,
             knowledge,
+            pageContext,
           }),
           signal: controller.signal,
         });
@@ -408,7 +542,7 @@ export function TravelAssistantWidget() {
         setStreaming(false);
       }
     },
-    [assistantSettings, langPref, messages, publicState, streaming]
+    [assistantSettings, langPref, messages, pageContext, publicState, streaming]
   );
 
   if (!assistantSettings.enabled) {
@@ -420,27 +554,49 @@ export function TravelAssistantWidget() {
 
   return (
     <>
-      {/* Floating bottom-right launcher */}
+      {/* Floating bottom-right launcher + whimsical greeting nudge */}
       {(!open || minimized) && (
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(true);
-            setMinimized(false);
-          }}
-          aria-label={`Open ${assistantSettings.displayName}`}
-          className="fixed bottom-5 right-5 z-40 group inline-flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-full bg-[#0E2247] hover:bg-[#1A438B] text-white shadow-xl border border-white/15 transition-all cursor-pointer animate-assistant-pop"
-        >
-          <span className="relative flex items-center justify-center w-7 h-7 rounded-full bg-[#F58A27] text-white shrink-0">
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-          </span>
-          <span className="text-sm font-bold tracking-tight whitespace-nowrap">
-            {assistantSettings.displayName}
-          </span>
-          {minimized && messages.length > 0 && (
-            <span className="w-2 h-2 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+        <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+          {!nudgeDismissed && !minimized && messages.length === 0 && (
+            <div className="ai-nudge-float hidden sm:flex items-center gap-2 pl-3.5 pr-2 py-2 rounded-2xl rounded-br-sm bg-white border border-[#CBD5E1] shadow-lg text-xs font-semibold text-[#0E2247]">
+              <span>
+                {uiIsRtl ? 'أين وجهتك القادمة؟ خطط معي' : 'Where to next? Plan with me!'}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setNudgeDismissed(true);
+                }}
+                aria-label="Dismiss greeting"
+                className="p-0.5 rounded-full text-[#64748B] hover:text-[#0E2247] hover:bg-[#F1F5F9] cursor-pointer"
+              >
+                <X className="w-3 h-3" aria-hidden="true" />
+              </button>
+            </div>
           )}
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              setMinimized(false);
+              setNudgeDismissed(true);
+            }}
+            aria-label={`Open ${assistantSettings.displayName}`}
+            className="group inline-flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-[#0E2247] hover:bg-[#1A438B] text-white shadow-xl border border-white/15 transition-all cursor-pointer animate-assistant-pop"
+          >
+            <span className="relative flex items-center justify-center w-9 h-9 rounded-full shrink-0">
+              <span className="ai-launcher-halo absolute inset-0 rounded-full border-2 border-[#F58A27]/70" aria-hidden="true" />
+              <AiConciergeEmblem className="w-9 h-9 relative z-10 shadow-xs transition-transform duration-300 group-hover:scale-105" />
+            </span>
+            <span className="text-sm font-bold tracking-tight whitespace-nowrap">
+              {assistantSettings.displayName}
+            </span>
+            {messages.length > 0 && (
+              <span className="w-2 h-2 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       )}
 
       {/* Expandable conversation window */}
@@ -451,22 +607,23 @@ export function TravelAssistantWidget() {
           className="fixed inset-0 sm:inset-auto sm:bottom-5 sm:right-5 z-50 sm:w-[404px] sm:h-[620px] sm:max-h-[calc(100vh-40px)] flex flex-col bg-white sm:rounded-2xl shadow-2xl border-0 sm:border sm:border-[#CBD5E1] overflow-hidden animate-assistant-pop"
         >
           {/* Branded Header */}
-          <header className="bg-[#0E2247] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0 border-b border-white/10">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#F58A27] flex items-center justify-center shrink-0 shadow-xs">
-                <Compass className="w-5 h-5 text-white" aria-hidden="true" />
+          <header className="relative overflow-hidden bg-[#0E2247] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0 border-b border-white/10">
+            <AiHeaderWatermark className="absolute inset-0 w-full h-full" />
+            <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-sm ring-1 ring-white/20">
+                <AiConciergeEmblem className="w-10 h-10" />
               </div>
               <div className="min-w-0">
                 <h2 className="text-sm font-extrabold leading-tight truncate">
                   {assistantSettings.displayName}
                 </h2>
-                <p className="text-[11px] text-white/70 truncate">
+                <p className="text-[11px] text-white/75 truncate">
                   {uiIsRtl ? 'مستشار السفر الرقمي' : 'Digital Travel Consultant'}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="relative z-10 flex items-center gap-1 shrink-0">
               {/* Auto / EN / AR Language Switch */}
               <div
                 role="group"
@@ -530,9 +687,18 @@ export function TravelAssistantWidget() {
             <div className="space-y-3">
               <div
                 dir={welcomeDir}
-                className="bg-white border border-[#E2E8F0] rounded-2xl rounded-tl-sm p-3.5 shadow-xs text-[13px] leading-relaxed text-[#1E293B]"
+                className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-sm text-[13px] leading-relaxed text-[#1E293B]"
               >
-                <p>{assistantSettings.welcomeMessage}</p>
+                <AiWelcomeIllustration />
+                <div className="p-3.5 space-y-2">
+                  {pageContext.label && nav.screen !== 'home' && (
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EBF1FA] text-[#1A438B] text-[10px] font-bold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#F58A27]" aria-hidden="true" />
+                      <span className="truncate max-w-[260px]">{pageContext.label}</span>
+                    </div>
+                  )}
+                  <p>{assistantSettings.welcomeMessage}</p>
+                </div>
               </div>
 
               {messages.length === 0 && (
@@ -563,7 +729,7 @@ export function TravelAssistantWidget() {
 
               if (isUser) {
                 return (
-                  <div key={msg.id} className="flex flex-col items-end">
+                  <div key={msg.id} className="ai-msg-enter flex flex-col items-end">
                     <div
                       dir={msg.dir}
                       className={`max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-[#1A438B] text-white text-[13px] leading-relaxed shadow-xs ${
@@ -578,7 +744,7 @@ export function TravelAssistantWidget() {
               }
 
               return (
-                <div key={msg.id} className="flex flex-col items-start max-w-[95%]">
+                <div key={msg.id} className="ai-msg-enter flex flex-col items-start max-w-[95%]">
                   <div
                     dir={msg.dir}
                     className={`w-full rounded-2xl rounded-tl-sm px-3.5 py-3 bg-white border border-[#E2E8F0] text-[#1E293B] text-[13px] leading-relaxed shadow-xs ${
@@ -586,16 +752,9 @@ export function TravelAssistantWidget() {
                     }`}
                   >
                     {msg.streaming && !msg.text && !msg.error ? (
-                      <div className="flex items-center gap-1.5 py-1" aria-label="Typing reply">
-                        <span className="w-2 h-2 rounded-full bg-[#1A438B] typing-dot" />
-                        <span
-                          className="w-2 h-2 rounded-full bg-[#1A438B] typing-dot"
-                          style={{ animationDelay: '160ms' }}
-                        />
-                        <span
-                          className="w-2 h-2 rounded-full bg-[#F58A27] typing-dot"
-                          style={{ animationDelay: '320ms' }}
-                        />
+                      <div className="flex items-center gap-2.5 py-1 text-xs font-medium text-[#475569]" aria-label="Charting your reply">
+                        <AiFlightThinkingLoader className="w-20 h-6 shrink-0" />
+                        <span>{isRtl ? 'جاري تجهيز اقتراحاتك...' : 'Charting your trip...'}</span>
                       </div>
                     ) : null}
 
@@ -643,7 +802,7 @@ export function TravelAssistantWidget() {
                             onClick={() => handleContact('Azmeel AI — WhatsApp Support')}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-[11px] font-bold cursor-pointer"
                           >
-                            <MessageCircle className="w-3 h-3" aria-hidden="true" />
+                            <WhatsAppIcon className="w-3.5 h-3.5" />
                             <span>{isRtl ? 'واتساب' : 'WhatsApp'}</span>
                           </button>
                           <button
@@ -671,7 +830,58 @@ export function TravelAssistantWidget() {
                     </div>
                   )}
 
-                  <span className="text-[10px] text-[#64748B] mt-1 px-1">{msg.timestamp}</span>
+                  {/* Dynamic Follow-Up Chips */}
+                  {!msg.streaming && msg.meta?.followUps && msg.meta.followUps.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {msg.meta.followUps.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => sendMessage(chip)}
+                          disabled={streaming}
+                          className="px-2.5 py-1.5 rounded-full bg-white border border-[#1A438B]/25 hover:border-[#F58A27] hover:bg-[#FFF4EB] text-[11px] font-semibold text-[#1A438B] hover:text-[#B45309] transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2.5 mt-1 px-1 text-[10px] text-[#64748B]">
+                    <span>{msg.timestamp}</span>
+                    {!msg.streaming && msg.text && !msg.error && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyReply(msg.id, msg.text)}
+                          className="inline-flex items-center gap-1 hover:text-[#0E2247] transition-colors cursor-pointer"
+                          aria-label="Copy reply"
+                        >
+                          {copiedId === msg.id ? (
+                            <>
+                              <Check className="w-3 h-3 text-[#15803D]" aria-hidden="true" />
+                              <span className="text-[#15803D] font-semibold">
+                                {isRtl ? 'تم النسخ' : 'Copied'}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" aria-hidden="true" />
+                              <span>{isRtl ? 'نسخ' : 'Copy'}</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleWhatsAppSummary}
+                          className="inline-flex items-center gap-1 text-[#15803D] hover:text-[#166534] font-semibold transition-colors cursor-pointer"
+                        >
+                          <WhatsAppIcon className="w-3 h-3" />
+                          <span>{isRtl ? 'إرسال ملخص واتساب' : 'Send summary'}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })}

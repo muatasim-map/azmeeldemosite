@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { X, ArrowRight, MessageCircle } from 'lucide-react';
+import { X, ArrowRight } from 'lucide-react';
+import { WhatsAppIcon } from './TravelSvgArt';
 import { TravelGuidePost } from '../types';
 import { SmartImage } from './SmartImage';
 import { useStore } from '../context/StoreContext';
@@ -89,7 +90,7 @@ export function GuideReaderModal({ guide, onClose }: GuideReaderModalProps) {
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold transition-colors cursor-pointer"
             >
-              <MessageCircle className="w-3.5 h-3.5" />
+              <WhatsAppIcon className="w-3.5 h-3.5" />
               Ask Advisor
             </button>
             {relatedDest ? (

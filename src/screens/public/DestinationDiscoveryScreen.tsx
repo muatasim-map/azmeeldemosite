@@ -4,11 +4,11 @@ import {
   Search,
   Plane,
   ArrowRight,
-  MessageCircle,
   Phone,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { SmartImage } from '../../components/SmartImage';
+import { EmptyTravelIllustration, TravelBannerWatermark, WhatsAppIcon } from '../../components/TravelSvgArt';
 import { IMG } from '../../data/seed';
 
 export function DestinationDiscoveryScreen() {
@@ -186,6 +186,7 @@ export function DestinationDiscoveryScreen() {
 
           {filteredDirectory.length === 0 ? (
             <div className="bg-white rounded-2xl shadow-xs ring-1 ring-[#E2E8F0] p-12 text-center space-y-3">
+              <EmptyTravelIllustration className="w-32 h-24 mx-auto" />
               <p className="text-sm font-semibold text-[#0E2247]">
                 No destination guides match “{query || region}”.
               </p>
@@ -238,8 +239,9 @@ export function DestinationDiscoveryScreen() {
       </section>
 
       {/* Band 3: Full-Bleed Multi-City Promo */}
-      <section className="bg-[#0E2247] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-14 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <section className="relative overflow-hidden bg-[#0E2247] text-white">
+        <TravelBannerWatermark className="absolute inset-0 w-full h-full opacity-80" />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-14 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-xl">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F58A27] mb-2">
               Multi-City Combinations
@@ -282,7 +284,7 @@ export function DestinationDiscoveryScreen() {
             onClick={() => openContact('Destination Recommendation')}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
           >
-            <MessageCircle className="w-4 h-4" />
+            <WhatsAppIcon className="w-4 h-4" />
             WhatsApp Travel Desk
           </button>
         </div>

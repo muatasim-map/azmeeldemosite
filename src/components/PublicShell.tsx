@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Briefcase,
 } from 'lucide-react';
+import { WhatsAppIcon } from './TravelSvgArt';
 import { useStore } from '../context/StoreContext';
 import { safeExternalUrl } from '../utils/urlAndText';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -70,7 +71,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
                 onClick={() => openContact('WhatsApp Support')}
                 className="hidden sm:inline-flex items-center gap-1.5 font-semibold text-[#4ADE80] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
               >
-                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <WhatsAppIcon className="w-3.5 h-3.5" />
                 WhatsApp
               </button>
               <span className="hidden md:inline-block w-px h-3.5 bg-white/20" aria-hidden="true" />
@@ -333,7 +334,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
                 onClick={() => openContact('WhatsApp Support')}
                 className="flex items-center gap-2 font-mono tabular-nums text-xs hover:text-[#4ADE80] transition-colors cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                <WhatsAppIcon className="w-4 h-4 text-[#4ADE80] shrink-0" />
                 <span>{publicState.settings.whatsapp}</span>
               </button>
               <button

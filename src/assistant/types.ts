@@ -188,11 +188,18 @@ export interface ServiceCardData {
 
 export type AssistanceActionType = 'whatsapp' | 'call' | 'customized' | 'enquire' | 'contact';
 
+export interface AssistantPageContext {
+  screen: string;
+  label?: string;
+  param?: string;
+}
+
 export interface AssistantMetaPayload {
   packages: PackageCardData[];
   destinations: DestinationCardData[];
   services: ServiceCardData[];
   actions: AssistanceActionType[];
+  followUps?: string[];
 }
 
 export interface ChatTurnInput {
