@@ -24,11 +24,19 @@ import {
   Clock,
   Calendar,
   Mail,
+  Search,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { SmartImage } from '../../components/SmartImage';
 import { GuideReaderModal } from '../../components/GuideReaderModal';
-import { TravelBannerWatermark, WhatsAppIcon } from '../../components/TravelSvgArt';
+import { EmptyTravelIllustration, TravelBannerWatermark, WhatsAppIcon } from '../../components/TravelSvgArt';
+import {
+  ChapterRail,
+  CursorLens,
+  DestinationMarquee,
+  IntroCurtain,
+  MagneticWrap,
+} from '../../components/AwwwardsHomepageFx';
 import { IMG } from '../../data/seed';
 import { HolidayPackage, ScreenId, SeasonalOffer, TravelGuidePost } from '../../types';
 
@@ -55,13 +63,16 @@ function SectionHeader({
   return (
     <div data-gsap="reveal" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 sm:mb-8">
       <div className="max-w-2xl">
-        <h2
-          className={`text-2xl sm:text-[32px] font-bold tracking-tight leading-[1.15] ${
-            isDark ? 'text-white' : 'text-[#0E2247]'
-          }`}
-        >
-          {title}
-        </h2>
+        <div className="overflow-hidden">
+          <h2
+            data-gsap="mask-line"
+            className={`text-2xl sm:text-[32px] font-bold tracking-[-0.015em] leading-[1.15] ${
+              isDark ? 'text-white' : 'text-[#0E2247]'
+            }`}
+          >
+            {title}
+          </h2>
+        </div>
         <p
           className={`text-sm sm:text-[15px] mt-1.5 leading-relaxed ${
             isDark ? 'text-white/80' : 'text-[#475569]'
@@ -224,6 +235,8 @@ export function HomeScreen() {
   const [destRegion, setDestRegion] = useState<'All' | 'Europe' | 'Middle East' | 'Asia' | 'Caucasus'>('All');
   const [selectedCityIdx, setSelectedCityIdx] = useState(0);
   const [activeGuide, setActiveGuide] = useState<TravelGuidePost | null>(null);
+  const [quickQuery, setQuickQuery] = useState('');
+  const [quickFocused, setQuickFocused] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const destRailRef = useRef<HTMLDivElement>(null);
   const homeRef = useRef<HTMLDivElement>(null);
@@ -281,17 +294,52 @@ export function HomeScreen() {
           });
         }
 
-        // 3. Dramatic section header & editorial block reveals
+        // 3. Masked line rises on section headers (Act 3 editorial choreography)
+        gsap.utils.toArray<HTMLElement>('[data-gsap="mask-line"]').forEach((el) => {
+          gsap.from(el, {
+            yPercent: 108,
+            opacity: 0,
+            duration: 0.78,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: el.parentElement || el,
+              start: 'top 88%',
+              once: true,
+            },
+          });
+        });
+
+        // 3b. Clip-path curtain reveals on flagship editorial photography
+        gsap.utils.toArray<HTMLElement>('[data-gsap="clip-reveal"]').forEach((el) => {
+          gsap.fromTo(
+            el,
+            { clipPath: 'inset(0 0 100% 0)' },
+            {
+              clipPath: 'inset(0 0 0% 0)',
+              duration: 0.95,
+              ease: 'power3.inOut',
+              clearProps: 'clipPath',
+              scrollTrigger: {
+                trigger: el,
+                start: 'top 86%',
+                once: true,
+              },
+            }
+          );
+        });
+
+        // 3c. Generic editorial block reveals
         gsap.utils.toArray<HTMLElement>('[data-gsap="reveal"]').forEach((el) => {
           gsap.from(el, {
-            y: 36,
+            y: 28,
             opacity: 0,
-            duration: 0.85,
+            duration: 0.75,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: el,
-              start: 'top 86%',
+              start: 'top 88%',
               once: true,
             },
           });
@@ -506,14 +554,15 @@ export function HomeScreen() {
       key={pkg.id}
       type="button"
       data-gsap="card"
+      data-cursor="View Trip"
       onClick={() => navigate('package-detail', pkg.slug)}
-      className="w-[292px] sm:w-[316px] shrink-0 snap-start group bg-white rounded-2xl overflow-hidden text-left shadow-xs hover:shadow-xl hover:-translate-y-1 ring-1 ring-[#E2E8F0] hover:ring-[#1A438B]/40 transition-all duration-300 ease-out cursor-pointer flex flex-col"
+      className="card-lift w-[292px] sm:w-[316px] shrink-0 snap-start group bg-white rounded-2xl overflow-hidden text-left shadow-xs hover:shadow-xl ring-1 ring-[#E2E8F0] hover:ring-[#1A438B]/40 cursor-pointer flex flex-col"
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-[#E2E8F0]">
         <SmartImage
           src={pkg.coverImage}
           alt={pkg.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+          className="media-zoom w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B1B3A]/65 via-transparent to-black/10 opacity-85" />
         <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-xs text-[10px] font-bold uppercase tracking-wider text-[#0E2247] shadow-xs">
@@ -566,15 +615,16 @@ export function HomeScreen() {
       key={o.id}
       type="button"
       data-gsap="card"
+      data-cursor="View Offer"
       onClick={() => navigate(o.targetScreen, o.targetParam)}
-      className={`group relative ${
+      className={`card-lift group relative ${
         tall ? 'min-h-[340px] sm:min-h-[420px]' : 'min-h-[200px] sm:min-h-[220px]'
-      } w-full rounded-2xl overflow-hidden text-left cursor-pointer shadow-sm hover:shadow-xl hover:-translate-y-0.5 ring-1 ring-[#E2E8F0]/60 transition-all duration-300 ease-out`}
+      } w-full rounded-2xl overflow-hidden text-left cursor-pointer shadow-sm hover:shadow-xl ring-1 ring-[#E2E8F0]/60`}
     >
       <SmartImage
         src={o.image}
         alt={o.title}
-        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+        className="media-zoom w-full h-full object-cover"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-[#08152E]/94 via-[#0E2247]/40 to-black/10" />
       <div className={`absolute bottom-0 left-0 right-0 ${tall ? 'p-6 sm:p-8' : 'p-5 sm:p-6'} text-white`}>
@@ -597,8 +647,28 @@ export function HomeScreen() {
     </button>
   );
 
+  const chapterLabels: Record<string, string> = {
+    hero: 'Start',
+    popular_packages: 'Packages',
+    special_offers: 'Offers',
+    destinations: 'Regions',
+    top_cities: 'Cities',
+    customized_banner: 'Custom',
+    cruises: 'Cruises',
+    travel_guides: 'Guides',
+  };
+  const chapters = orderedSections
+    .filter((s) => Boolean(chapterLabels[s.key]))
+    .map((s) => ({ id: `chapter-${s.key}`, label: chapterLabels[s.key] }));
+
   return (
     <div ref={homeRef} className="bg-[#F4F6FA] relative">
+      {/* Act 1: One-time luxury editorial intro curtain */}
+      <IntroCurtain preloadSrc={enabledCampaigns[0]?.image} />
+      {/* Act 2 & 4: Desktop magnetic cursor pill (pointer: fine only) */}
+      <CursorLens />
+      {/* Minimal vertical hairline chapter rail (xl+) */}
+      <ChapterRail chapters={chapters} />
       {/* Hairline scroll-progress indicator */}
       <div
         data-gsap="scroll-progress"
@@ -613,6 +683,7 @@ export function HomeScreen() {
           return (
             <section
               key={section.id}
+              id="chapter-hero"
               data-gsap="hero-section"
               aria-roledescription="carousel"
               aria-label="Featured seasonal campaigns"
@@ -685,7 +756,7 @@ export function HomeScreen() {
                         <div className="absolute inset-0 bg-gradient-to-t from-[#08152E]/70 via-transparent to-[#08152E]/25" />
                         <div className={`absolute inset-0 ${CONTAINER} flex flex-col justify-center pb-14 sm:pb-16`}>
                           <div
-                            className={`max-w-2xl text-white transition-all duration-500 ${
+                            className={`max-w-2xl text-white transition-[transform,opacity] duration-500 ${
                               isActive ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
                             }`}
                           >
@@ -696,7 +767,7 @@ export function HomeScreen() {
                               </div>
                             )}
                             <h1
-                              className="font-extrabold tracking-tight leading-[1.05] mb-3.5 drop-shadow-xs"
+                              className="font-extrabold tracking-[-0.02em] leading-[1.04] mb-3.5 drop-shadow-xs"
                               style={{ fontSize: 'clamp(2.1rem, 4.2vw, 3.6rem)' }}
                             >
                               {camp.headline}
@@ -705,14 +776,16 @@ export function HomeScreen() {
                               {camp.subtitle}
                             </p>
                             <div className="flex flex-wrap items-center gap-3">
-                              <button
-                                type="button"
-                                onClick={() => navigate(camp.ctaTarget, camp.ctaParam)}
-                                className="inline-flex items-center gap-2 px-6 py-3 bg-[#F58A27] hover:bg-[#e07918] text-white text-sm font-bold rounded-xl shadow-lg shadow-[#F58A27]/25 transition-all whitespace-nowrap cursor-pointer"
-                              >
-                                {camp.ctaLabel}
-                                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                              </button>
+                              <MagneticWrap>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(camp.ctaTarget, camp.ctaParam)}
+                                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#F58A27] hover:bg-[#e07918] text-white text-sm font-bold rounded-xl shadow-lg shadow-[#F58A27]/25 transition-[transform,background-color,box-shadow] duration-200 whitespace-nowrap cursor-pointer"
+                                >
+                                  {camp.ctaLabel}
+                                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                              </MagneticWrap>
                               {camp.secondaryCtaLabel && (
                                 <button
                                   type="button"
@@ -747,7 +820,7 @@ export function HomeScreen() {
                             type="button"
                             onClick={() => setSlideIdx(idx)}
                             aria-label={`Show slide ${idx + 1}: ${c.name}`}
-                            className={`relative h-1 rounded-full overflow-hidden transition-all cursor-pointer ${
+                            className={`relative h-1 rounded-full overflow-hidden transition-[width,background-color] duration-250 cursor-pointer ${
                               active ? 'w-12 bg-white/35' : 'w-4 bg-white/40 hover:bg-white/75'
                             }`}
                           >
@@ -832,6 +905,126 @@ export function HomeScreen() {
                   );
                 })}
               </div>
+
+              {/* Compact Editorial Quick-Finder Bar */}
+              {(() => {
+                const q = quickQuery.trim().toLowerCase();
+                const pkgMatches = q
+                  ? publishedPackages
+                      .filter(
+                        (p) =>
+                          p.title.toLowerCase().includes(q) ||
+                          p.country.toLowerCase().includes(q) ||
+                          p.destination.toLowerCase().includes(q) ||
+                          p.region.toLowerCase().includes(q)
+                      )
+                      .slice(0, 4)
+                  : [];
+                const dstMatches = q
+                  ? publishedDestinations
+                      .filter(
+                        (d) =>
+                          d.name.toLowerCase().includes(q) ||
+                          d.country.toLowerCase().includes(q) ||
+                          d.region.toLowerCase().includes(q)
+                      )
+                      .slice(0, 3)
+                  : [];
+                const hasMatches = pkgMatches.length > 0 || dstMatches.length > 0;
+                const moodChips: { label: string; screen: ScreenId; param?: string }[] = [
+                  { label: 'Family', screen: 'packages', param: 'Family' },
+                  { label: 'Honeymoon', screen: 'packages', param: 'Honeymoon' },
+                  { label: 'Cruises', screen: 'packages', param: 'Cruises' },
+                  { label: 'Europe', screen: 'packages', param: 'Europe' },
+                ];
+
+                return (
+                  <div className="mt-4 bg-white/95 backdrop-blur-xs rounded-2xl shadow-sm ring-1 ring-[#CBD5E1]/70 px-4 py-3 flex flex-col md:flex-row md:items-center gap-3">
+                    <div className="relative flex-1 min-w-0">
+                      <Search
+                        className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={quickQuery}
+                        onFocus={() => setQuickFocused(true)}
+                        onBlur={() => window.setTimeout(() => setQuickFocused(false), 160)}
+                        onChange={(e) => setQuickQuery(e.target.value)}
+                        placeholder="Search a destination, country, or holiday package..."
+                        aria-label="Quick search destinations and packages"
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-[#F8FAFC] hover:bg-[#F1F5F9] focus:bg-white border border-[#E2E8F0] focus:border-[#1A438B] rounded-xl text-[#0E2247] placeholder:text-[#64748B] transition-colors"
+                      />
+                      {quickFocused && q.length >= 2 && (
+                        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 bg-white rounded-xl border border-[#CBD5E1] shadow-xl overflow-hidden divide-y divide-[#F1F5F9]">
+                          {!hasMatches ? (
+                            <div className="px-4 py-3 text-xs text-[#64748B] flex items-center justify-between gap-2">
+                              <span>No direct matches for &ldquo;{quickQuery}&rdquo;.</span>
+                              <button
+                                type="button"
+                                onMouseDown={() => navigate('customized')}
+                                className="font-bold text-[#1A438B] hover:text-[#F58A27] cursor-pointer"
+                              >
+                                Request custom trip →
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              {dstMatches.map((d) => (
+                                <button
+                                  key={d.id}
+                                  type="button"
+                                  onMouseDown={() => navigate('destination', d.slug)}
+                                  className="w-full px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] text-left cursor-pointer"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-[#0E2247] truncate">{d.name}</div>
+                                    <div className="text-[11px] text-[#64748B] truncate">{d.country} · Destination Guide</div>
+                                  </div>
+                                  <ArrowRight className="w-3.5 h-3.5 text-[#F58A27] shrink-0" />
+                                </button>
+                              ))}
+                              {pkgMatches.map((p) => (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onMouseDown={() => navigate('package-detail', p.slug)}
+                                  className="w-full px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] text-left cursor-pointer"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-[#0E2247] truncate">{p.title}</div>
+                                    <div className="text-[11px] text-[#64748B] truncate">
+                                      {p.country} · {p.nights}N/{p.days}D
+                                    </div>
+                                  </div>
+                                  {p.showPrice && p.startingPriceSAR > 0 && (
+                                    <span className="font-mono tabular-nums text-[11px] font-bold text-[#0E7490] shrink-0">
+                                      SAR {p.startingPriceSAR.toLocaleString()}
+                                    </span>
+                                  )}
+                                </button>
+                              ))}
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                      {moodChips.map((chip) => (
+                        <button
+                          key={chip.label}
+                          type="button"
+                          onClick={() => navigate(chip.screen, chip.param)}
+                          className="px-3 py-1.5 rounded-full bg-[#EBF1FA] hover:bg-[#1A438B] text-[#1A438B] hover:text-white text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </section>
           );
         }
@@ -851,16 +1044,24 @@ export function HomeScreen() {
           if (items.length === 0) return null;
 
           return (
-            <section key={section.id} className={`${CONTAINER} pt-14 sm:pt-18 pb-14 sm:pb-16`}>
-              <CarouselSection
-                title={section.title}
-                subtitle={section.subtitle}
-                actionLabel={section.viewAllLabel || 'View all packages'}
-                onAction={() => navigate(section.viewAllScreen || 'packages', section.viewAllParam)}
-                ariaLabel="Popular holiday packages"
-              >
-                {items.map((pkg) => renderPackageCard(pkg))}
-              </CarouselSection>
+            <section key={section.id} id="chapter-popular_packages" className="pt-8 sm:pt-10 pb-14 sm:pb-16">
+              <div className="mb-10 sm:mb-12">
+                <DestinationMarquee
+                  destinations={publishedDestinations}
+                  onSelect={(slug) => navigate('destination', slug)}
+                />
+              </div>
+              <div className={CONTAINER}>
+                <CarouselSection
+                  title={section.title}
+                  subtitle={section.subtitle}
+                  actionLabel={section.viewAllLabel || 'View all packages'}
+                  onAction={() => navigate(section.viewAllScreen || 'packages', section.viewAllParam)}
+                  ariaLabel="Popular holiday packages"
+                >
+                  {items.map((pkg) => renderPackageCard(pkg))}
+                </CarouselSection>
+              </div>
             </section>
           );
         }
@@ -872,7 +1073,7 @@ export function HomeScreen() {
           const offers = publishedOffers.slice(0, section.maxItems);
 
           return (
-            <section key={section.id} className="bg-white border-y border-[#E2E8F0] py-14 sm:py-18">
+            <section key={section.id} id="chapter-special_offers" className="bg-white border-y border-[#E2E8F0] py-14 sm:py-18">
               <div className={CONTAINER}>
                 <SectionHeader
                   title={section.title}
@@ -884,11 +1085,13 @@ export function HomeScreen() {
                 {offers.length === 1 && (
                   <button
                     type="button"
+                    data-cursor="View Offer"
                     onClick={() => navigate(offers[0].targetScreen, offers[0].targetParam)}
                     className="relative w-full group bg-[#0E2247] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch text-left cursor-pointer shadow-lg hover:shadow-xl transition-shadow duration-300"
                   >
+                    <div className="film-grain absolute inset-0 pointer-events-none" aria-hidden="true" />
                     <TravelBannerWatermark className="hidden lg:block absolute inset-0 w-full h-full opacity-65" />
-                    <div className="relative z-10 lg:col-span-7 min-h-[280px] sm:min-h-[360px] overflow-hidden">
+                    <div data-gsap="clip-reveal" className="relative z-10 lg:col-span-7 min-h-[280px] sm:min-h-[360px] overflow-hidden">
                       <SmartImage
                         src={offers[0].image}
                         alt={offers[0].title}
@@ -959,7 +1162,7 @@ export function HomeScreen() {
           };
 
           return (
-            <section key={section.id} className={`${CONTAINER} py-14 sm:py-18`}>
+            <section key={section.id} id="chapter-destinations" className={`${CONTAINER} py-14 sm:py-18`}>
               <SectionHeader
                 title={section.title}
                 subtitle={section.subtitle}
@@ -971,18 +1174,23 @@ export function HomeScreen() {
                 <div className="inline-flex items-center gap-1 p-1 bg-[#E2E8F0]/75 rounded-lg overflow-x-auto max-w-full">
                   {regionTabs.map((tab) => {
                     const active = destRegion === tab;
+                    const count =
+                      tab === 'All'
+                        ? publishedDestinations.length
+                        : publishedDestinations.filter((d) => d.region === tab).length;
                     return (
                       <button
                         key={tab}
                         type="button"
                         onClick={() => setDestRegion(tab)}
-                        className={`px-3.5 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap rounded-md transition-all cursor-pointer ${
+                        className={`px-3.5 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap rounded-md transition-[background-color,color,box-shadow] duration-200 cursor-pointer ${
                           active
                             ? 'bg-white text-[#0E2247] shadow-xs'
                             : 'text-[#475569] hover:text-[#0E2247]'
                         }`}
                       >
-                        {tab === 'All' ? 'All Regions' : tab}
+                        {tab === 'All' ? 'All Regions' : tab}{' '}
+                        <span className="font-mono tabular-nums text-[11px] opacity-65">({count})</span>
                       </button>
                     );
                   })}
@@ -1011,15 +1219,18 @@ export function HomeScreen() {
               </div>
 
               {displayed.length === 0 ? (
-                <div className="bg-white rounded-xl ring-1 ring-[#E2E8F0] p-10 text-center text-sm text-[#64748B]">
-                  No published destination guides in {destRegion} yet.{' '}
-                  <button
-                    type="button"
-                    onClick={() => navigate('packages', destRegion)}
-                    className="font-semibold text-[#1A438B] hover:underline cursor-pointer"
-                  >
-                    Browse {destRegion} holiday packages instead
-                  </button>
+                <div className="bg-white rounded-2xl ring-1 ring-[#E2E8F0] p-10 text-center space-y-2.5 text-sm text-[#64748B]">
+                  <EmptyTravelIllustration className="w-28 h-22 mx-auto" />
+                  <p>
+                    No published destination guides in {destRegion} yet.{' '}
+                    <button
+                      type="button"
+                      onClick={() => navigate('packages', destRegion)}
+                      className="font-semibold text-[#1A438B] hover:underline cursor-pointer"
+                    >
+                      Browse {destRegion} holiday packages instead
+                    </button>
+                  </p>
                 </div>
               ) : displayed.length === 1 ? (
                 /* Spotlight card avoids a lone orphan tile on single-destination regions */
@@ -1031,13 +1242,13 @@ export function HomeScreen() {
                       key={d.id}
                       type="button"
                       onClick={() => navigate('destination', d.slug)}
-                      className="w-full group bg-white rounded-2xl overflow-hidden ring-1 ring-[#E2E8F0] hover:ring-[#1A438B]/40 shadow-xs hover:shadow-lg transition-all grid grid-cols-1 lg:grid-cols-12 text-left cursor-pointer"
+                      className="card-lift w-full group bg-white rounded-2xl overflow-hidden ring-1 ring-[#E2E8F0] hover:ring-[#1A438B]/40 shadow-xs hover:shadow-lg grid grid-cols-1 lg:grid-cols-12 text-left cursor-pointer"
                     >
                       <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto lg:min-h-[300px] overflow-hidden bg-[#E2E8F0]">
                         <SmartImage
                           src={d.heroImage}
                           alt={d.name}
-                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                          className="media-zoom w-full h-full object-cover"
                         />
                       </div>
                       <div className="lg:col-span-6 p-7 sm:p-9 flex flex-col justify-center">
@@ -1174,7 +1385,7 @@ export function HomeScreen() {
           const matchingCityPkgs = countPackagesForDestination(activeCity.name, activeCity.country);
 
           return (
-            <section key={section.id} className="bg-white border-y border-[#E2E8F0] py-14 sm:py-18">
+            <section key={section.id} id="chapter-top_cities" className="bg-white border-y border-[#E2E8F0] py-14 sm:py-18">
               <div className={CONTAINER}>
                 <SectionHeader
                   title={section.title}
@@ -1212,13 +1423,13 @@ export function HomeScreen() {
                   {/* Left: Featured City Stage */}
                   <div
                     key={activeCity.id}
-                    className="group/stage lg:col-span-7 xl:col-span-8 relative min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] rounded-2xl overflow-hidden bg-[#0E2247] shadow-xl ring-1 ring-[#0E2247]/15 animate-fade-in"
+                    className="stage-crossfade group/stage lg:col-span-7 xl:col-span-8 relative min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] rounded-2xl overflow-hidden bg-[#0E2247] shadow-xl ring-1 ring-[#0E2247]/15"
                   >
                     <div data-gsap="parallax-media" className="absolute inset-0 will-change-transform">
                       <SmartImage
                         src={activeCity.heroImage}
                         alt={activeCity.name}
-                        className="w-full h-full object-cover object-center group-hover/stage:scale-[1.03] transition-transform duration-1000 ease-out"
+                        className="media-zoom w-full h-full object-cover object-center"
                       />
                     </div>
                     <div className="absolute inset-0 bg-gradient-to-t from-[#08152E]/95 via-[#0E2247]/40 to-[#0E2247]/20" />
@@ -1381,7 +1592,7 @@ export function HomeScreen() {
               : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5';
 
           return (
-            <section key={section.id} className={`${CONTAINER} py-14 sm:py-18`}>
+            <section key={section.id} id="chapter-traveler_styles" className={`${CONTAINER} py-14 sm:py-18`}>
               <SectionHeader
                 title={section.title}
                 subtitle={section.subtitle}
@@ -1422,8 +1633,9 @@ export function HomeScreen() {
          * ----------------------------------------------------------- */
         if (section.key === 'customized_banner') {
           return (
-            <section key={section.id} className={`${CONTAINER} pb-14 sm:pb-18`}>
+            <section key={section.id} id="chapter-customized_banner" className={`${CONTAINER} pb-14 sm:pb-18`}>
               <div className="relative bg-[#0E2247] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-lg">
+                <div className="film-grain absolute inset-0 pointer-events-none" aria-hidden="true" />
                 <TravelBannerWatermark className="hidden lg:block absolute inset-0 w-full h-full opacity-75" />
                 <div className="relative z-10 lg:col-span-7 p-7 sm:p-10 lg:p-12 text-white flex flex-col justify-center">
                   <div className="flex items-center gap-2.5 text-xs font-semibold text-[#FBBF24] mb-3">
@@ -1474,7 +1686,7 @@ export function HomeScreen() {
                     </button>
                   </div>
                 </div>
-                <div className="lg:col-span-5 min-h-[260px] lg:min-h-[400px] overflow-hidden relative">
+                <div data-gsap="clip-reveal" className="lg:col-span-5 min-h-[260px] lg:min-h-[400px] overflow-hidden relative">
                   <div data-gsap="parallax-media" className="w-full h-full will-change-transform">
                     <SmartImage
                       src={IMG.customPlanning}
@@ -1498,9 +1710,12 @@ export function HomeScreen() {
           return (
             <section
               key={section.id}
-              className="bg-gradient-to-br from-[#0B1B3A] via-[#0E2247] to-[#0C4A6E] py-16 sm:py-20 text-white"
+              id="chapter-cruises"
+              className="relative overflow-hidden bg-gradient-to-br from-[#0B1B3A] via-[#0E2247] to-[#0C4A6E] py-16 sm:py-20 text-white"
             >
-              <div className={CONTAINER}>
+              <div className="film-grain absolute inset-0 pointer-events-none" aria-hidden="true" />
+              <TravelBannerWatermark className="absolute inset-0 w-full h-full opacity-55" />
+              <div className={`${CONTAINER} relative z-10`}>
                 <SectionHeader
                   title={section.title}
                   subtitle={section.subtitle}
@@ -1518,8 +1733,10 @@ export function HomeScreen() {
                     <button
                       key={c.id}
                       type="button"
+                      data-gsap="card"
+                      data-cursor="View Trip"
                       onClick={() => navigate('package-detail', c.slug)}
-                      className="group bg-white text-[#0F172A] rounded-2xl overflow-hidden text-left grid grid-cols-1 sm:grid-cols-12 items-stretch shadow-lg hover:shadow-2xl transition-all cursor-pointer"
+                      className="card-lift group bg-white text-[#0F172A] rounded-2xl overflow-hidden text-left grid grid-cols-1 sm:grid-cols-12 items-stretch shadow-lg hover:shadow-2xl cursor-pointer"
                     >
                       <div
                         className={`${
@@ -1529,7 +1746,7 @@ export function HomeScreen() {
                         <SmartImage
                           src={c.coverImage}
                           alt={c.title}
-                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                          className="media-zoom w-full h-full object-cover"
                         />
                       </div>
                       <div
@@ -1589,7 +1806,7 @@ export function HomeScreen() {
         if (section.key === 'travel_guides' && publishedGuides.length > 0) {
           const guides = publishedGuides.slice(0, section.maxItems);
           return (
-            <section key={section.id} className="bg-white border-b border-[#E2E8F0] py-14 sm:py-18">
+            <section key={section.id} id="chapter-travel_guides" className="bg-white border-b border-[#E2E8F0] py-14 sm:py-18">
               <div className={CONTAINER}>
                 <SectionHeader
                   title={section.title}
@@ -1612,14 +1829,15 @@ export function HomeScreen() {
                       key={g.id}
                       type="button"
                       data-gsap="card"
+                      data-cursor="Read Guide"
                       onClick={() => setActiveGuide(g)}
-                      className="group text-left flex flex-col cursor-pointer rounded-2xl transition-transform duration-300 hover:-translate-y-0.5"
+                      className="card-lift group text-left flex flex-col cursor-pointer rounded-2xl"
                     >
-                      <div className="aspect-[16/10] rounded-2xl bg-[#E2E8F0] overflow-hidden mb-4 shadow-xs ring-1 ring-[#E2E8F0] group-hover:shadow-lg transition-shadow duration-300">
+                      <div className="aspect-[16/10] rounded-2xl bg-[#E2E8F0] overflow-hidden mb-4 shadow-xs ring-1 ring-[#E2E8F0] group-hover:shadow-lg transition-shadow duration-250">
                         <SmartImage
                           src={g.image}
                           alt={g.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                          className="media-zoom w-full h-full object-cover"
                         />
                       </div>
                       <div className="flex items-center gap-2 text-xs text-[#64748B] mb-2">
@@ -1670,7 +1888,7 @@ export function HomeScreen() {
           ];
 
           return (
-            <section key={section.id} className={`${CONTAINER} py-14 sm:py-18`}>
+            <section key={section.id} id="chapter-about" className={`${CONTAINER} py-14 sm:py-18`}>
               <div className="max-w-2xl mb-10">
                 <h2 className="text-2xl sm:text-[32px] font-bold text-[#0E2247] tracking-tight leading-tight">
                   {section.title}
@@ -1741,6 +1959,58 @@ export function HomeScreen() {
 
         return null;
       })}
+
+      {/* Act 5: Monumental Editorial Closing Band */}
+      <section className="relative overflow-hidden bg-[#08152E] text-white py-20 sm:py-28 border-t border-white/10">
+        <div className="film-grain absolute inset-0 pointer-events-none" aria-hidden="true" />
+        <TravelBannerWatermark className="absolute inset-0 w-full h-full opacity-55" />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-32 left-1/2 -translate-x-1/2 w-[780px] h-[340px] rounded-full bg-[#1A438B]/30 blur-3xl pointer-events-none"
+        />
+        <div className={`${CONTAINER} relative z-10 text-center flex flex-col items-center`}>
+          <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#F58A27] mb-5">
+            {publicState.settings.officeCities}
+          </p>
+          <div className="overflow-hidden max-w-4xl">
+            <h2
+              data-gsap="mask-line"
+              className="font-extrabold tracking-[-0.025em] leading-[1.02]"
+              style={{ fontSize: 'clamp(2.4rem, 6.2vw, 5.25rem)' }}
+            >
+              Where will we take you{' '}
+              <span className="font-serif-editorial italic font-semibold text-[#FBBF24]">
+                next?
+              </span>
+            </h2>
+          </div>
+          <p className="mt-5 text-sm sm:text-base text-white/75 max-w-xl leading-relaxed">
+            Handcrafted multi-city itineraries, private transfers, visas, and family escapes curated by our licensed Saudi advisors.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+            <MagneticWrap>
+              <button
+                type="button"
+                onClick={() => navigate('customized')}
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#F58A27] hover:bg-[#e07918] text-white text-sm font-bold shadow-xl shadow-[#F58A27]/25 transition-[transform,background-color,box-shadow] duration-200 cursor-pointer"
+              >
+                <span>Start a Custom Journey</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </MagneticWrap>
+            <MagneticWrap strength={0.16}>
+              <button
+                type="button"
+                onClick={() => openContact('Closing CTA — WhatsApp')}
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/18 border border-white/25 text-white text-sm font-semibold backdrop-blur-xs transition-colors cursor-pointer"
+              >
+                <WhatsAppIcon className="w-4 h-4 text-[#4ADE80]" />
+                <span>Chat on WhatsApp</span>
+              </button>
+            </MagneticWrap>
+          </div>
+        </div>
+      </section>
 
       <GuideReaderModal guide={activeGuide} onClose={() => setActiveGuide(null)} />
     </div>

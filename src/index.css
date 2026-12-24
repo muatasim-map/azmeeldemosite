@@ -33,8 +33,13 @@
   --color-light-inverse-on-surface: #F8FAFC;
 
   --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-body: "DM Sans", "Plus Jakarta Sans", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
+
+  /* Custom design-engineering easing curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
@@ -43,6 +48,19 @@
     font-family: var(--font-body);
     color: var(--color-light-on-surface);
     background-color: var(--color-light-surface);
+  }
+
+  html[lang="ar"] {
+    font-family: "Cairo", var(--font-body);
+  }
+
+  html[lang="ar"] h1,
+  html[lang="ar"] h2,
+  html[lang="ar"] h3,
+  html[lang="ar"] h4,
+  html[lang="ar"] h5,
+  html[lang="ar"] h6 {
+    font-family: "Cairo", var(--font-display);
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -191,8 +209,89 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+button:not(:disabled) {
+  transition-timing-function: var(--ease-out);
+}
+
 button:not(:disabled):active {
-  transform: scale(0.985);
+  transform: scale(0.97);
+  transition: transform 140ms var(--ease-out);
+}
+
+/* Hover-only lift and media zoom (prevents sticky hover on touch devices) */
+.card-lift {
+  transition: transform 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out),
+    border-color 200ms ease;
+}
+
+.media-zoom {
+  transition: transform 320ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:hover {
+    transform: translateY(-3px);
+  }
+  .group:hover .media-zoom,
+  .group\/stage:hover .media-zoom {
+    transform: scale(1.045);
+  }
+}
+
+/* Blur-masked crossfade for Top Cities stage switching */
+@keyframes stageCrossfade {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+
+.stage-crossfade {
+  animation: stageCrossfade 280ms var(--ease-out) both;
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Subtle photographic film grain for dark-navy editorial scenes */
+.film-grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 0.65px, transparent 0.65px);
+  background-size: 3px 3px;
+  opacity: 0.35;
+}
+
+/* Seamless destination marquee ribbon */
+@keyframes marqueeScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
 }
 
 /* Lively & expressive Azmeel AI Concierge animations (reduced-motion safe) */
@@ -297,9 +396,20 @@ button:not(:disabled):active {
     scroll-behavior: auto;
   }
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 180ms !important;
+    animation-duration: 180ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  }
+  .stage-crossfade,
+  .ai-nudge-float,
+  .ai-plane-glide,
+  .ai-avatar-float,
+  .ai-launcher-halo,
+  .hero-ken-burns {
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
   }
   .accordion-panel {
     transition: none;

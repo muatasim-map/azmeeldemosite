@@ -74,10 +74,18 @@ const VALID_SCREENS: ScreenId[] = [
 
 function parseHash(): NavigationState {
   const hash = window.location.hash.replace(/^#\/?/, '').trim();
-  if (!hash) return { screen: 'home' };
-  const [screen, param] = hash.split('/');
-  if (VALID_SCREENS.includes(screen as ScreenId)) {
-    return { screen: screen as ScreenId, param: param ? decodeURIComponent(param) : undefined };
+  if (hash) {
+    const [screen, param] = hash.split('/');
+    if (VALID_SCREENS.includes(screen as ScreenId)) {
+      return { screen: screen as ScreenId, param: param ? decodeURIComponent(param) : undefined };
+    }
+  }
+  // Support PWA app-shortcut deep links (?screen=packages&param=...)
+  const params = new URLSearchParams(window.location.search);
+  const qsScreen = params.get('screen');
+  if (qsScreen && VALID_SCREENS.includes(qsScreen as ScreenId)) {
+    const qsParam = params.get('param') || undefined;
+    return { screen: qsScreen as ScreenId, param: qsParam };
   }
   return { screen: 'home' };
 }

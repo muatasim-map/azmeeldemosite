@@ -184,7 +184,20 @@ export function TravelAssistantWidget() {
   const [minimized, setMinimized] = useState(false);
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [langPref, setLangPref] = useState<ChatLanguagePref>(assistantSettings.preferredLanguage);
+  const [langPref, setLangPref] = useState<ChatLanguagePref>(() => {
+    if (typeof document !== 'undefined' && document.documentElement.lang === 'ar') return 'ar';
+    return assistantSettings.preferredLanguage;
+  });
+
+  useEffect(() => {
+    const onLangChange = (e: Event) => {
+      const next = (e as CustomEvent<{ lang?: string }>).detail?.lang;
+      if (next === 'ar') setLangPref('ar');
+      else if (next === 'en') setLangPref(assistantSettings.preferredLanguage);
+    };
+    window.addEventListener('azmeel-lang-change', onLangChange);
+    return () => window.removeEventListener('azmeel-lang-change', onLangChange);
+  }, [assistantSettings.preferredLanguage]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadSavedMessages());
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -556,7 +569,7 @@ export function TravelAssistantWidget() {
     <>
       {/* Floating bottom-right launcher + whimsical greeting nudge */}
       {(!open || minimized) && (
-        <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+        <div className="fixed bottom-20 lg:bottom-5 right-4 lg:right-5 z-40 flex flex-col items-end gap-2">
           {!nudgeDismissed && !minimized && messages.length === 0 && (
             <div className="ai-nudge-float hidden sm:flex items-center gap-2 pl-3.5 pr-2 py-2 rounded-2xl rounded-br-sm bg-white border border-[#CBD5E1] shadow-lg text-xs font-semibold text-[#0E2247]">
               <span>

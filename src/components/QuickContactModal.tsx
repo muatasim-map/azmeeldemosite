@@ -10,6 +10,18 @@ export function QuickContactModal() {
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isAr, setIsAr] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.lang === 'ar'
+  );
+
+  useEffect(() => {
+    const onLangChange = (e: Event) => {
+      const next = (e as CustomEvent<{ lang?: string }>).detail?.lang;
+      setIsAr(next === 'ar');
+    };
+    window.addEventListener('azmeel-lang-change', onLangChange);
+    return () => window.removeEventListener('azmeel-lang-change', onLangChange);
+  }, []);
 
   useEffect(() => {
     if (!contactOpen) return;
@@ -57,24 +69,30 @@ export function QuickContactModal() {
       >
         <div className="md:col-span-5 bg-[#0E2247] text-white p-6 flex flex-col justify-between gap-6">
           <div>
-            <p className="text-xs font-semibold text-[#F58A27] mb-1">Direct Travel Desk</p>
-            <h2 className="text-xl font-bold leading-tight">Speak With Our Advisors</h2>
+            <p className="text-xs font-semibold text-[#F58A27] mb-1">
+              {isAr ? 'مكتب السفر المباشر' : 'Direct Travel Desk'}
+            </p>
+            <h2 className="text-xl font-bold leading-tight">
+              {isAr ? 'تحدث مع مستشارينا' : 'Speak With Our Advisors'}
+            </h2>
             <p className="text-xs text-white/75 mt-2 leading-relaxed">
-              Get live flight fares, family hotel recommendations, or visa checklist support from our licensed Saudi desks.
+              {isAr
+                ? 'احصل على أسعار الطيران المباشرة وتوصيات الفنادق العائلية ودعم متطلبات التأشيرة.'
+                : 'Get live flight fares, family hotel recommendations, or visa checklist support from our licensed Saudi desks.'}
             </p>
           </div>
           <div className="space-y-3 text-xs">
             <div className="flex items-start gap-2.5">
               <Phone className="w-4 h-4 text-[#F58A27] shrink-0 mt-0.5" />
               <div>
-                <div className="text-white/60">Phone</div>
+                <div className="text-white/60">{isAr ? 'الهاتف' : 'Phone'}</div>
                 <div className="font-mono tabular-nums font-semibold">{publicState.settings.phone}</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <WhatsAppIcon className="w-4 h-4 text-[#4ADE80] shrink-0 mt-0.5" />
               <div>
-                <div className="text-white/60">WhatsApp</div>
+                <div className="text-white/60">{isAr ? 'واتساب' : 'WhatsApp'}</div>
                 <div className="font-mono tabular-nums font-semibold">{publicState.settings.whatsapp}</div>
               </div>
             </div>
@@ -134,19 +152,23 @@ export function QuickContactModal() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-[#334155] mb-1">Full Name</label>
+                <label className="block text-xs font-semibold text-[#334155] mb-1">
+                  {isAr ? 'الاسم الكامل' : 'Full Name'}
+                </label>
                 <input
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Your full name"
+                  placeholder={isAr ? 'اسمك الكامل' : 'Your full name'}
                   className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg"
                   required
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#334155] mb-1">Phone / WhatsApp</label>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">
+                    {isAr ? 'الهاتف / واتساب' : 'Phone / WhatsApp'}
+                  </label>
                   <input
                     type="tel"
                     value={phone}
@@ -157,7 +179,9 @@ export function QuickContactModal() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#334155] mb-1">Email</label>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">
+                    {isAr ? 'البريد الإلكتروني' : 'Email'}
+                  </label>
                   <input
                     type="email"
                     value={email}
@@ -169,12 +193,18 @@ export function QuickContactModal() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#334155] mb-1">How can we help?</label>
+                <label className="block text-xs font-semibold text-[#334155] mb-1">
+                  {isAr ? 'كيف يمكننا مساعدتك؟' : 'How can we help?'}
+                </label>
                 <textarea
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Share preferred destination, dates, or visa question..."
+                  placeholder={
+                    isAr
+                      ? 'شاركنا وجهتك المفضلة أو التواريخ أو سؤالك...'
+                      : 'Share preferred destination, dates, or visa question...'
+                  }
                   className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg"
                 />
               </div>
