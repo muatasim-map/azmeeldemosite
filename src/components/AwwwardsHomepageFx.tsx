@@ -65,6 +65,11 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
   const radarSweepRef = useRef<SVGGElement>(null);
   const compassBurstRef = useRef<SVGCircleElement>(null);
   const departureStampRef = useRef<HTMLDivElement>(null);
+  const stamperRef = useRef<HTMLDivElement>(null);
+  const stampShadowRef = useRef<HTMLDivElement>(null);
+  const inkPuffRef = useRef<HTMLDivElement>(null);
+  const inkPuffOuterRef = useRef<HTMLDivElement>(null);
+  const splatterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const wordmarkRef = useRef<HTMLImageElement>(null);
   const scanEdgeRef = useRef<HTMLDivElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
@@ -155,7 +160,25 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
       gsap.set(pillsRef.current, { x: -64, opacity: 0 });
       gsap.set(sparkRef.current, { opacity: 0, scale: 0.35, transformOrigin: 'center center' });
       gsap.set(compassBurstRef.current, { opacity: 0, scale: 0.65, transformOrigin: '320px 320px' });
-      gsap.set(departureStampRef.current, { opacity: 0, y: 10, scale: 0.92 });
+      gsap.set(departureStampRef.current, { opacity: 0, scale: 1.08, rotate: -11 });
+      gsap.set(stamperRef.current, {
+        opacity: 0,
+        y: -175,
+        x: 44,
+        rotate: 16,
+        scale: 0.96,
+        filter: 'blur(0px)',
+      });
+      gsap.set(stampShadowRef.current, {
+        opacity: 0,
+        scale: 1.65,
+        filter: 'blur(14px)',
+      });
+      gsap.set(inkPuffRef.current, { opacity: 0, scale: 0.5 });
+      gsap.set(inkPuffOuterRef.current, { opacity: 0, scale: 0.45 });
+      splatterRefs.current.forEach((el) => {
+        if (el) gsap.set(el, { opacity: 0, x: 0, y: 0, scale: 0.4 });
+      });
       gsap.set(fullLogoRef.current, { opacity: 0 });
       gsap.set(outlineGroupRef.current, { opacity: 1 });
       const arabicPaths = arabicOutlineRefs.current.filter((p): p is SVGPathElement => Boolean(p));
@@ -287,13 +310,130 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
           { opacity: 0, scale: 1.68, duration: 0.48, ease: 'power2.in' },
           8.72
         )
+        // Beat 4b (8.10s - 9.75s): True 3-stage physical stamper slam (approach -> wrist anticipation wind-up -> 0.09s lightning slam -> weighted rock -> peel lift)
+        // Stage 1: Approach hover above ticket corner + soft wide contact shadow
+        .to(
+          stamperRef.current,
+          { opacity: 1, y: -76, x: 14, rotate: 4, scale: 1, duration: 0.42, ease: 'power2.out' },
+          8.1
+        )
+        .to(
+          stampShadowRef.current,
+          { opacity: 0.14, scale: 1.45, filter: 'blur(12px)', duration: 0.42, ease: 'power2.out' },
+          8.1
+        )
+        // Stage 2: Wrist anticipation wind-up (cocks UP slightly before slamming down!)
+        .to(
+          stamperRef.current,
+          { y: -102, x: 20, rotate: 12, scale: 1.05, duration: 0.24, ease: 'power2.out' },
+          8.52
+        )
+        .to(
+          stampShadowRef.current,
+          { opacity: 0.09, scale: 1.65, filter: 'blur(16px)', duration: 0.24, ease: 'power2.out' },
+          8.52
+        )
+        // Stage 3: Lightning 0.09s snap slam with subtle vertical motion-blur punch & razor-tight ground contact shadow!
+        .to(
+          stamperRef.current,
+          {
+            y: -4,
+            x: 0,
+            rotate: -11,
+            scaleY: 0.89,
+            scaleX: 1.07,
+            filter: 'blur(1.5px)',
+            duration: 0.09,
+            ease: 'power4.in',
+          },
+          8.76
+        )
+        .to(
+          stampShadowRef.current,
+          { opacity: 0.36, scale: 0.9, filter: 'blur(2.5px)', duration: 0.09, ease: 'power4.in' },
+          8.76
+        )
+        // IMPACT (8.85s)! Wet crimson stamp appears + dual shockwaves + 8 ink-splatter flecks + damped table-thud shake
+        .to(
+          stamperRef.current,
+          { filter: 'blur(0px)', scaleY: 0.95, scaleX: 1.03, duration: 0.06, ease: 'power2.out' },
+          8.85
+        )
         .to(
           departureStampRef.current,
-          { opacity: 1, y: 0, scale: 1, duration: 0.48, ease: 'back.out(1.4)' },
-          8.3
+          { opacity: 0.96, scale: 1, duration: 0.09, ease: 'power3.out' },
+          8.85
         )
+        .to(
+          inkPuffRef.current,
+          { opacity: 0.85, scale: 1.42, duration: 0.38, ease: 'power3.out' },
+          8.85
+        )
+        .to(
+          inkPuffRef.current,
+          { opacity: 0, scale: 1.9, duration: 0.32, ease: 'power2.in' },
+          9.12
+        )
+        .to(
+          inkPuffOuterRef.current,
+          { opacity: 0.6, scale: 1.75, duration: 0.48, ease: 'power3.out' },
+          8.88
+        )
+        .to(
+          inkPuffOuterRef.current,
+          { opacity: 0, scale: 2.25, duration: 0.34, ease: 'power2.in' },
+          9.18
+        )
+        // Damped table-thud micro-shake across the entire stage lockup
+        .to(lockupRef.current, { x: -4.5, y: 4, duration: 0.045, ease: 'none' }, 8.85)
+        .to(lockupRef.current, { x: 3.5, y: -2.5, duration: 0.045, ease: 'none' }, 8.895)
+        .to(lockupRef.current, { x: -1.8, y: 1.2, duration: 0.05, ease: 'none' }, 8.94)
+        .to(lockupRef.current, { x: 0, y: 0, duration: 0.09, ease: 'power2.out' }, 8.99)
+        // Stage 4: Weighted firm press micro-rock to transfer the ink into the paper
+        .to(stamperRef.current, { rotate: -13.5, duration: 0.08, ease: 'sine.inOut' }, 8.9)
+        .to(stamperRef.current, { rotate: -9.8, duration: 0.09, ease: 'sine.inOut' }, 8.98)
+        .to(stamperRef.current, { rotate: -11, scaleY: 1, scaleX: 1, duration: 0.09, ease: 'power2.out' }, 9.07)
+        // Stage 5: Smooth peel & lift-off revealing the freshly inked crimson stamp
+        .to(
+          stamperRef.current,
+          { y: -22, x: 4, rotate: -4, duration: 0.16, ease: 'power2.out' },
+          9.18
+        )
+        .to(
+          stamperRef.current,
+          { opacity: 0, y: -185, x: 52, rotate: 16, scale: 0.96, duration: 0.48, ease: 'power3.in' },
+          9.34
+        )
+        .to(
+          stampShadowRef.current,
+          { opacity: 0, scale: 1.6, filter: 'blur(14px)', duration: 0.46, ease: 'power2.out' },
+          9.22
+        )
+        // Fire 8 radial crimson ink-splatter flecks on impact
+        .add(() => {
+          const angles = [18, 62, 108, 148, 202, 248, 294, 338];
+          const dists = [62, 54, 68, 56, 66, 52, 64, 58];
+          splatterRefs.current.forEach((dot, i) => {
+            if (!dot) return;
+            const rad = (angles[i] * Math.PI) / 180;
+            const dx = Math.cos(rad) * dists[i];
+            const dy = Math.sin(rad) * dists[i];
+            gsap.fromTo(
+              dot,
+              { opacity: 0.9, x: dx * 0.55, y: dy * 0.55, scale: 1.2 },
+              {
+                opacity: 0,
+                x: dx * 1.15,
+                y: dy * 1.15,
+                scale: 0.3,
+                duration: 0.48 + (i % 3) * 0.08,
+                ease: 'power3.out',
+              }
+            );
+          });
+        }, 8.85)
 
-        // Beat 5 (9.02s - 10.00s): Calm luxury crossfade + gentle lift straight onto the live homepage
+        // Beat 5 (10.55s - 11.55s): Generous admiring hold on logo + inked crimson stamp, then calm luxury crossfade lift
         .to(
           [lockupRef.current, counterWrapRef.current],
           {
@@ -302,7 +442,7 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
             duration: 0.68,
             ease: 'power2.inOut',
           },
-          9.02
+          10.55
         )
         .to(
           root,
@@ -312,7 +452,7 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
             duration: 0.9,
             ease: 'power2.inOut',
           },
-          9.1
+          10.65
         );
     }, root);
 
@@ -344,6 +484,9 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
   const filledTicks = Math.floor(progress / 10);
   const airportRoutes = ['ZRH · SWISS', 'LHR · LONDON', 'IST · ISTANBUL', 'DXB · DUBAI', 'GYD · BAKU', 'ULH · ALULA', 'CAI · CAIRO'];
   const activeRoute = airportRoutes[Math.min(airportRoutes.length - 1, Math.floor((progress / 100) * airportRoutes.length))];
+  const stampDateLabel = new Date()
+    .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    .toUpperCase();
 
   return (
     <div
@@ -626,14 +769,255 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
         >
           Curating journeys beyond the ordinary
         </p>
-        {/* Grand 100% golden departure stamp */}
+
+        {/* Authentic Crimson-Red Circular Passport Stamp + Physical Wooden/Brass Hand Stamper */}
         <div
-          ref={departureStampRef}
-          className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#FFF4EB] via-[#FFFFFF] to-[#FFF4EB] border border-[#F58A27]/55 shadow-sm text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.22em] text-[#B45309] font-bold"
+          className="pointer-events-none absolute -bottom-12 -right-4 sm:-bottom-10 sm:-right-16 w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center z-30"
+          aria-hidden="true"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#F58A27]" aria-hidden="true" />
-          <span>Ready for Departure</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#F58A27]" aria-hidden="true" />
+          {/* Dynamic ground contact shadow (shrinks & sharpens sharply on impact) */}
+          <div
+            ref={stampShadowRef}
+            className="absolute inset-2 rounded-full bg-[#0E2247]"
+          />
+
+          {/* Dual shockwave rings (crimson inner + amber outer) */}
+          <div
+            ref={inkPuffOuterRef}
+            className="absolute inset-0 rounded-full border border-[#F58A27]/55"
+          />
+          <div
+            ref={inkPuffRef}
+            className="absolute inset-1 rounded-full border-2 border-[#B91C1C]/55"
+          />
+
+          {/* 8 tiny crimson ink-splatter flecks bursting radially on impact */}
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <span
+              key={idx}
+              ref={(el) => {
+                splatterRefs.current[idx] = el;
+              }}
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B91C1C]"
+              style={{
+                width: idx % 2 === 0 ? '4px' : '2.5px',
+                height: idx % 2 === 0 ? '4px' : '2.5px',
+              }}
+            />
+          ))}
+
+          {/* Authentic Airport Immigration Departure Stamp (multi-ring, serrated border, live date, distressed wet ink) */}
+          <div ref={departureStampRef} className="w-full h-full">
+            <svg
+              viewBox="0 0 160 160"
+              fill="none"
+              className="w-full h-full drop-shadow-[0_1px_1px_rgba(185,28,28,0.16)]"
+            >
+              <defs>
+                <path id="az-stamp-top-arc" d="M 27,80 A 53,53 0 1,1 133,80" />
+                <path id="az-stamp-bot-arc" d="M 20,80 A 60,60 0 0,0 140,80" />
+                <filter id="az-ink-distress" x="-10%" y="-10%" width="120%" height="120%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" seed="11" result="noise" />
+                  <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.35" result="displaced" />
+                  <feComponentTransfer in="noise" result="inkMaskRaw">
+                    <feFuncA type="linear" slope="2.2" intercept="-0.35" />
+                  </feComponentTransfer>
+                  <feColorMatrix
+                    in="inkMaskRaw"
+                    type="matrix"
+                    values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -0.55 1"
+                    result="inkAlpha"
+                  />
+                  <feComposite in="displaced" in2="inkAlpha" operator="in" />
+                </filter>
+              </defs>
+
+              <g filter="url(#az-ink-distress)" stroke="#B91C1C" fill="#B91C1C">
+                {/* Outer serrated/notched passport stamp border */}
+                <circle
+                  cx="80"
+                  cy="80"
+                  r="72"
+                  fill="none"
+                  strokeWidth="3.2"
+                  strokeDasharray="6 2.5 14 2.5"
+                />
+                <circle cx="80" cy="80" r="65" fill="none" strokeWidth="1.6" />
+                {/* Inner dotted security ring */}
+                <circle cx="80" cy="80" r="43" fill="none" strokeWidth="1.15" strokeDasharray="2.5 2.5" />
+
+                {/* Curved arc typography */}
+                <text
+                  fontSize="9.8"
+                  fontWeight="800"
+                  letterSpacing="2"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                  stroke="none"
+                >
+                  <textPath href="#az-stamp-top-arc" startOffset="50%" textAnchor="middle">
+                    SAUDI ARABIA · DMM
+                  </textPath>
+                </text>
+                <text
+                  fontSize="8.2"
+                  fontWeight="800"
+                  letterSpacing="1.3"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                  stroke="none"
+                >
+                  <textPath href="#az-stamp-bot-arc" startOffset="50%" textAnchor="middle">
+                    READY FOR DEPARTURE
+                  </textPath>
+                </text>
+
+                {/* Twin diamond star dividers on left & right equator */}
+                <path d="M22 80L25.5 76.5L29 80L25.5 83.5Z" stroke="none" />
+                <path d="M131 80L134.5 76.5L138 80L134.5 83.5Z" stroke="none" />
+
+                {/* Miniature jet glyph above date band */}
+                <path
+                  d="M90 58L82 61.5L76.5 57L74.5 58L77.5 62.5L72 64.5L69 62.5L67.5 63.5L69.5 67L72 69L73 67.5L72 65.5L78.5 64.5L80.5 70L82.5 69L82.5 63.5L91 60C92 59.5 91.5 57.5 90 58Z"
+                  stroke="none"
+                />
+
+                {/* Center double-ruled immigration date band */}
+                <rect x="33" y="72" width="94" height="19" rx="2" fill="none" strokeWidth="1.6" />
+                <line x1="36" y1="74.5" x2="124" y2="74.5" strokeWidth="0.6" strokeOpacity="0.6" />
+                <line x1="36" y1="88.5" x2="124" y2="88.5" strokeWidth="0.6" strokeOpacity="0.6" />
+                <text
+                  x="80"
+                  y="85.3"
+                  textAnchor="middle"
+                  fontSize="10.2"
+                  fontWeight="900"
+                  letterSpacing="0.8"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                  stroke="none"
+                >
+                  {stampDateLabel}
+                </text>
+
+                {/* Stamp control number below date band */}
+                <text
+                  x="80"
+                  y="102.5"
+                  textAnchor="middle"
+                  fontSize="7.4"
+                  fontWeight="800"
+                  letterSpacing="1.6"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                  stroke="none"
+                >
+                  NO. 047 · DEP
+                </text>
+              </g>
+            </svg>
+          </div>
+
+          {/* Heirloom Walnut & Brushed-Brass Aviation Hand Stamper */}
+          <div
+            ref={stamperRef}
+            className="absolute -top-28 sm:-top-32 left-1/2 -translate-x-1/2 w-28 sm:w-32 h-40 sm:h-44 pointer-events-none drop-shadow-[0_18px_24px_rgba(14,34,71,0.32)]"
+          >
+            <svg viewBox="0 0 128 176" fill="none" className="w-full h-full">
+              <defs>
+                <linearGradient id="az-walnut-knob" x1="34" y1="8" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#B45309" />
+                  <stop offset="32%" stopColor="#92400E" />
+                  <stop offset="68%" stopColor="#5C280C" />
+                  <stop offset="100%" stopColor="#3B1606" />
+                </linearGradient>
+                <linearGradient id="az-walnut-neck" x1="40" y1="60" x2="88" y2="108" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#92400E" />
+                  <stop offset="45%" stopColor="#6D2E0E" />
+                  <stop offset="100%" stopColor="#2F1104" />
+                </linearGradient>
+                <linearGradient id="az-brass-collar" x1="22" y1="104" x2="106" y2="104" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#92400E" />
+                  <stop offset="22%" stopColor="#FDE68A" />
+                  <stop offset="42%" stopColor="#D97706" />
+                  <stop offset="66%" stopColor="#FEF3C7" />
+                  <stop offset="86%" stopColor="#B45309" />
+                  <stop offset="100%" stopColor="#78350F" />
+                </linearGradient>
+                <linearGradient id="az-steel-head" x1="10" y1="120" x2="118" y2="152" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#1A438B" />
+                  <stop offset="40%" stopColor="#0E2247" />
+                  <stop offset="100%" stopColor="#071226" />
+                </linearGradient>
+                <linearGradient id="az-rubber-die" x1="12" y1="150" x2="116" y2="164" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#7F1D1D" />
+                  <stop offset="35%" stopColor="#B91C1C" />
+                  <stop offset="72%" stopColor="#991B1B" />
+                  <stop offset="100%" stopColor="#450A0A" />
+                </linearGradient>
+              </defs>
+
+              {/* Turned walnut bulb handle */}
+              <path
+                d="M64 10C48 10 38 24 38 41C38 56 46 66 50 74H78C82 66 90 56 90 41C90 24 80 10 64 10Z"
+                fill="url(#az-walnut-knob)"
+              />
+              {/* Subtle organic woodgrain curves */}
+              <path
+                d="M52 16C46 28 45 45 52 68M62 12C59 30 58 48 61 72M74 15C80 28 80 46 73 69"
+                stroke="#3B1606"
+                strokeOpacity="0.26"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              {/* Warm specular rim highlight along left shoulder */}
+              <path
+                d="M51 19C45 26 43 37 45 49"
+                stroke="#FEF3C7"
+                strokeOpacity="0.34"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+              {/* Turned wooden neck flaring onto brass ferrule */}
+              <path
+                d="M49 72C49 85 38 96 28 107H100C90 96 79 85 79 72H49Z"
+                fill="url(#az-walnut-neck)"
+              />
+              {/* Dark neck occlusion ring under knob */}
+              <ellipse cx="64" cy="73" rx="15" ry="2.6" fill="#2A0D02" fillOpacity="0.55" />
+
+              {/* Machined brushed-brass ferrule / collar with fine ribs */}
+              <rect x="24" y="105" width="80" height="16" rx="4" fill="url(#az-brass-collar)" />
+              <line x1="25" y1="109.5" x2="103" y2="109.5" stroke="#78350F" strokeOpacity="0.4" strokeWidth="0.9" />
+              <line x1="25" y1="116.5" x2="103" y2="116.5" stroke="#FEF3C7" strokeOpacity="0.55" strokeWidth="0.8" />
+              {/* Brass center rivet */}
+              <circle cx="64" cy="113" r="2.6" fill="#92400E" />
+              <circle cx="63.3" cy="112.3" r="0.9" fill="#FEF3C7" />
+
+              {/* Beveled deep-navy anodized steel stamp head */}
+              <path
+                d="M16 121H112L117 128V148C117 150.2 115.2 152 113 152H15C12.8 152 11 150.2 11 148V128L16 121Z"
+                fill="url(#az-steel-head)"
+              />
+              {/* Top chamfer specular highlight */}
+              <path
+                d="M18 123.5H110L113.5 128H14.5L18 123.5Z"
+                fill="#FFFFFF"
+                fillOpacity="0.16"
+              />
+              {/* Twin brass side bolts */}
+              <circle cx="24" cy="138" r="2.4" fill="url(#az-brass-collar)" />
+              <circle cx="104" cy="138" r="2.4" fill="url(#az-brass-collar)" />
+              {/* Subtle engraved aviation wing emblem centered on steel head */}
+              <path
+                d="M64 134L75 137.5L68.5 140L64 138L59.5 140L53 137.5L64 134Z"
+                fill="#F58A27"
+                fillOpacity="0.9"
+              />
+              <circle cx="64" cy="137.5" r="1.4" fill="#FDE68A" />
+
+              {/* 3D-lipped crimson vulcanized rubber ink die */}
+              <rect x="14" y="151" width="100" height="12" rx="3" fill="url(#az-rubber-die)" />
+              {/* Wet-ink sheen line along bottom contact lip */}
+              <rect x="17" y="160.2" width="94" height="1.8" rx="0.9" fill="#FCA5A5" fillOpacity="0.45" />
+            </svg>
+          </div>
         </div>
       </div>
 
