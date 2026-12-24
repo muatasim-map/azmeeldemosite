@@ -21,15 +21,22 @@ const LOGO_PILL_BOT =
 const FLIGHT_PATH_LOCAL =
   'M -340 480 C -210 430, -90 315, 70 250 C 165 212, 225 205, 268 205';
 
+const ARABIC_WORDMARK_PATHS = WORDMARK_PATHS.filter((d) => {
+  const m = d.match(/^M[\d.]+\s+([\d.]+)/);
+  return m ? Number(m[1]) < 200 : false;
+});
+const ENGLISH_WORDMARK_PATHS = WORDMARK_PATHS.filter((d) => {
+  const m = d.match(/^M[\d.]+\s+([\d.]+)/);
+  return m ? Number(m[1]) >= 200 : true;
+});
+
 /**
- * Act 1: ~8.5s Museum-Grade Flyazmeel Flight-In, Assembly & Outline-to-Fill Launch Film.
- * 1) Exact Flyazmeel logo plane flies in from far bottom-left trailing a glowing contrail curve
- * 2) Real Orange & Navy badge halves lock around the plane + amber spark + orange speed pills shoot out
- * 3) Verbatim bilingual "فلاي أزميل / Flyazmeel" blueprint outline appears, then fills smoothly left-to-right
- *    escorted by a glowing orange hairline scan edge
- * 4) Generous admiring hold with gentle breathing float & double logo-masked specular light-sheen sweeps
- * 5) Cinematic bottom-right 00 → 100 outlined-to-filled stage counter + 10-tick flight-instrument gauge
- * 6) Calm luxury crossfade + gentle lift straight onto the live homepage
+ * Act 1: ~10.0s Museum-Grade Flyazmeel Launch Film Intro.
+ * 1) Majestic ~2.75s flight-in of the EXACT Flyazmeel logo plane along a glowing contrail curve
+ * 2) Real Orange & Navy badge halves assemble tightly around the plane + amber spark + speed pills
+ * 3) Arabic "فلاي أزميل" blueprint outline traces slightly ahead of "Flyazmeel", then fills left-to-right over 2.2s
+ * 4) Generous admiring hold with breathing float, double specular sheen & golden "Ready for Departure" stamp + compass burst at 100%
+ * 5) Calm luxury crossfade + gentle lift straight onto the live homepage
  */
 export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
   const [visible, setVisible] = useState<boolean>(() => {
@@ -53,6 +60,11 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
   const sparkRef = useRef<SVGCircleElement>(null);
   const fullLogoRef = useRef<HTMLImageElement>(null);
   const outlineGroupRef = useRef<SVGGElement>(null);
+  const arabicOutlineRefs = useRef<(SVGPathElement | null)[]>([]);
+  const englishOutlineRefs = useRef<(SVGPathElement | null)[]>([]);
+  const radarSweepRef = useRef<SVGGElement>(null);
+  const compassBurstRef = useRef<SVGCircleElement>(null);
+  const departureStampRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLImageElement>(null);
   const scanEdgeRef = useRef<HTMLDivElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
@@ -87,7 +99,7 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
     };
   }, [visible, dismiss]);
 
-  // Master ~8.5s GSAP timeline choreography
+  // Master ~10.0s GSAP timeline choreography
   useEffect(() => {
     if (!visible) return;
     const root = rootRef.current;
@@ -101,9 +113,18 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
     const ctx = gsap.context(() => {
       if (meridiansRef.current) {
         gsap.to(meridiansRef.current, {
-          rotate: 34,
-          duration: 14,
+          rotate: 40,
+          duration: 16,
           ease: 'none',
+        });
+      }
+      if (radarSweepRef.current) {
+        gsap.to(radarSweepRef.current, {
+          rotate: 360,
+          duration: 7,
+          repeat: 1,
+          ease: 'none',
+          transformOrigin: '320px 320px',
         });
       }
 
@@ -129,12 +150,20 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
         scale: 0.85,
         transformOrigin: 'center center',
       });
-      gsap.set(orangeHalfRef.current, { x: -90, opacity: 0 });
-      gsap.set(navyHalfRef.current, { x: 90, opacity: 0 });
-      gsap.set(pillsRef.current, { x: -60, opacity: 0 });
+      gsap.set(orangeHalfRef.current, { x: -92, opacity: 0 });
+      gsap.set(navyHalfRef.current, { x: 92, opacity: 0 });
+      gsap.set(pillsRef.current, { x: -64, opacity: 0 });
       gsap.set(sparkRef.current, { opacity: 0, scale: 0.35, transformOrigin: 'center center' });
+      gsap.set(compassBurstRef.current, { opacity: 0, scale: 0.65, transformOrigin: '320px 320px' });
+      gsap.set(departureStampRef.current, { opacity: 0, y: 10, scale: 0.92 });
       gsap.set(fullLogoRef.current, { opacity: 0 });
-      gsap.set(outlineGroupRef.current, { opacity: 0 });
+      gsap.set(outlineGroupRef.current, { opacity: 1 });
+      const arabicPaths = arabicOutlineRefs.current.filter((p): p is SVGPathElement => Boolean(p));
+      const englishPaths = englishOutlineRefs.current.filter((p): p is SVGPathElement => Boolean(p));
+      [...arabicPaths, ...englishPaths].forEach((p) => {
+        const len = p.getTotalLength();
+        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+      });
       gsap.set(wordmarkRef.current, {
         clipPath: 'inset(0% 100% 0% 50.5%)',
         opacity: 1,
@@ -145,22 +174,22 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
       gsap.set(taglineRef.current, { opacity: 0, y: 14 });
       gsap.set(counterWrapRef.current, { opacity: 0, y: 18 });
 
-      // Beat 1 (0.0s - 2.3s): Exact Flyazmeel plane swoops in from bottom-left + stage counter begins
-      tl.to(meridiansRef.current, { opacity: 1, scale: 1, duration: 1.25, ease: 'power3.out' }, 0)
-        .to(glowRef.current, { opacity: 0.85, scale: 1, duration: 1.7, ease: 'power2.out' }, 0.15)
-        .to(counterWrapRef.current, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }, 0.12)
-        .to(bottomBarRef.current, { scaleX: 1, duration: 7.45, ease: 'power1.inOut' }, 0)
+      // Beat 1 (0.0s - 2.95s): Slower, majestic Flyazmeel plane flight-in (~2.75s) + oversized 00 -> 100 gauge begins
+      tl.to(meridiansRef.current, { opacity: 1, scale: 1, duration: 1.4, ease: 'power3.out' }, 0)
+        .to(glowRef.current, { opacity: 0.85, scale: 1, duration: 1.9, ease: 'power2.out' }, 0.15)
+        .to(counterWrapRef.current, { opacity: 1, y: 0, duration: 0.75, ease: 'power3.out' }, 0.15)
+        .to(bottomBarRef.current, { scaleX: 1, duration: 8.65, ease: 'power1.inOut' }, 0)
         .to(
           progressObj,
           {
             val: 100,
-            duration: 7.45,
+            duration: 8.65,
             ease: 'power2.inOut',
             onUpdate: () => setProgress(Math.round(progressObj.val)),
           },
           0
         )
-        .to(flyingPlaneRef.current, { opacity: 1, scale: 1, duration: 0.36, ease: 'power2.out' }, 0.15)
+        .to(flyingPlaneRef.current, { opacity: 1, scale: 1, duration: 0.42, ease: 'power2.out' }, 0.18)
         .to(
           flyingPlaneRef.current,
           {
@@ -170,93 +199,120 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
               alignOrigin: [0.5, 0.5],
               autoRotate: false,
             },
-            duration: 2.15,
+            duration: 2.75,
             ease: 'power3.inOut',
           },
-          0.15
+          0.18
         )
         .to(
           [trail, trailGlow],
           {
             strokeDashoffset: 0,
-            duration: 2.15,
+            duration: 2.75,
             ease: 'power3.inOut',
           },
-          0.15
+          0.18
         )
 
-        // Beat 2 (2.15s - 3.15s): Real Orange & Navy badge halves assemble tightly around the exact plane
-        .to([trail, trailGlow], { opacity: 0, duration: 0.65, ease: 'power2.out' }, 2.28)
-        .to(orangeHalfRef.current, { x: 0, opacity: 1, duration: 0.72, ease: 'power4.out' }, 2.2)
-        .to(navyHalfRef.current, { x: 0, opacity: 1, duration: 0.72, ease: 'power4.out' }, 2.2)
-        .to(sparkRef.current, { opacity: 0.85, scale: 1.95, duration: 0.62, ease: 'power3.out' }, 2.26)
-        .to(sparkRef.current, { opacity: 0, scale: 2.75, duration: 0.42, ease: 'power2.in' }, 2.62)
-        .to(pillsRef.current, { x: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, 2.55)
-        .to(flyingPlaneRef.current, { opacity: 0, duration: 0.25, ease: 'power1.out' }, 2.48)
-        .to(fullLogoRef.current, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 2.9)
+        // Beat 2 (2.82s - 3.92s): Real Orange & Navy badge halves assemble around the exact plane + amber spark + speed pills
+        .to([trail, trailGlow], { opacity: 0, duration: 0.7, ease: 'power2.out' }, 2.95)
+        .to(orangeHalfRef.current, { x: 0, opacity: 1, duration: 0.78, ease: 'power4.out' }, 2.86)
+        .to(navyHalfRef.current, { x: 0, opacity: 1, duration: 0.78, ease: 'power4.out' }, 2.86)
+        .to(sparkRef.current, { opacity: 0.9, scale: 2, duration: 0.68, ease: 'power3.out' }, 2.92)
+        .to(sparkRef.current, { opacity: 0, scale: 2.8, duration: 0.45, ease: 'power2.in' }, 3.3)
+        .to(pillsRef.current, { x: 0, opacity: 1, duration: 0.66, ease: 'power3.out' }, 3.24)
+        .to(flyingPlaneRef.current, { opacity: 0, duration: 0.28, ease: 'power1.out' }, 3.16)
+        .to(fullLogoRef.current, { opacity: 1, duration: 0.34, ease: 'power1.out' }, 3.58)
 
-        // Beat 3 (2.8s - 5.4s): Verbatim blueprint outline appears -> left-to-right liquid solid fill + orange scan edge!
+        // Beat 3 (3.45s - 6.75s): Arabic outline traces slightly ahead of English -> slow 2.2s L -> R solid fill + glowing scan edge
         .to(
-          outlineGroupRef.current,
+          arabicPaths,
           {
-            opacity: 1,
-            duration: 0.68,
-            ease: 'power2.out',
+            strokeDashoffset: 0,
+            duration: 0.9,
+            stagger: { amount: 0.36, from: 'start' },
+            ease: 'power2.inOut',
           },
-          2.8
+          3.45
         )
-        .to(scanEdgeRef.current, { opacity: 1, duration: 0.16, ease: 'power1.out' }, 3.45)
+        .to(
+          englishPaths,
+          {
+            strokeDashoffset: 0,
+            duration: 0.92,
+            stagger: { amount: 0.4, from: 'start' },
+            ease: 'power2.inOut',
+          },
+          3.82
+        )
+        .to(scanEdgeRef.current, { opacity: 1, duration: 0.2, ease: 'power1.out' }, 4.52)
         .to(
           wordmarkRef.current,
           {
             clipPath: 'inset(0% 0% 0% 50.5%)',
-            duration: 1.85,
+            duration: 2.2,
             ease: 'power2.inOut',
           },
-          3.48
+          4.55
         )
         .to(
           scanEdgeRef.current,
           {
             left: '100%',
-            duration: 1.85,
+            duration: 2.2,
             ease: 'power2.inOut',
           },
-          3.48
+          4.55
         )
-        .to(scanEdgeRef.current, { opacity: 0, duration: 0.28, ease: 'power2.out' }, 5.25)
-        .to(outlineGroupRef.current, { opacity: 0, duration: 0.45, ease: 'power2.out' }, 5.2)
+        .to(scanEdgeRef.current, { opacity: 0, duration: 0.32, ease: 'power2.out' }, 6.65)
+        .to(outlineGroupRef.current, { opacity: 0, duration: 0.5, ease: 'power2.out' }, 6.55)
 
-        // Beat 4 (5.15s - 7.55s): Tagline, generous admiring hold, breathing float & double specular sheen
-        .to(ruleRef.current, { scaleX: 1, duration: 0.72, ease: 'power3.out' }, 5.15)
-        .to(taglineRef.current, { opacity: 1, y: 0, duration: 0.68, ease: 'power3.out' }, 5.3)
-        .to(sheenRef.current, { xPercent: 235, duration: 0.96, ease: 'power2.inOut' }, 5.65)
-        .to(lockupRef.current, { y: -7, duration: 1.05, ease: 'sine.inOut' }, 5.55)
-        .to(lockupRef.current, { y: 0, duration: 1.05, ease: 'sine.inOut' }, 6.6)
-        .set(sheenRef.current, { xPercent: -135, opacity: 0.6 }, 6.62)
-        .to(sheenRef.current, { xPercent: 235, duration: 0.92, ease: 'power2.inOut' }, 6.64)
-        .to(glowRef.current, { scale: 1.15, opacity: 1, duration: 1.1, ease: 'sine.inOut' }, 5.7)
+        // Beat 4 (6.50s - 9.00s): Tagline, hold, breathing float, double sheen + grand 100% golden departure stamp & compass burst
+        .to(ruleRef.current, { scaleX: 1, duration: 0.72, ease: 'power3.out' }, 6.45)
+        .to(taglineRef.current, { opacity: 1, y: 0, duration: 0.68, ease: 'power3.out' }, 6.6)
+        .to(sheenRef.current, { xPercent: 235, duration: 0.98, ease: 'power2.inOut' }, 6.95)
+        .to(lockupRef.current, { y: -7, duration: 1.05, ease: 'sine.inOut' }, 6.85)
+        .to(lockupRef.current, { y: 0, duration: 1.05, ease: 'sine.inOut' }, 7.9)
+        .set(sheenRef.current, { xPercent: -135, opacity: 0.62 }, 7.92)
+        .to(sheenRef.current, { xPercent: 235, duration: 0.92, ease: 'power2.inOut' }, 7.94)
+        .to(glowRef.current, { scale: 1.16, opacity: 1, duration: 1.1, ease: 'sine.inOut' }, 7.1)
+        // Grand 100% moment: golden "Ready for Departure" stamp + crisp radial compass burst
+        .to(
+          compassBurstRef.current,
+          { opacity: 0.65, scale: 1.38, duration: 0.72, ease: 'power3.out' },
+          8.35
+        )
+        .to(
+          compassBurstRef.current,
+          { opacity: 0, scale: 1.68, duration: 0.48, ease: 'power2.in' },
+          8.72
+        )
+        .to(
+          departureStampRef.current,
+          { opacity: 1, y: 0, scale: 1, duration: 0.48, ease: 'back.out(1.4)' },
+          8.3
+        )
 
-        // Beat 5 (7.55s - 8.5s): Calm luxury crossfade + gentle lift straight onto the live homepage
+        // Beat 5 (9.02s - 10.00s): Calm luxury crossfade + gentle lift straight onto the live homepage
         .to(
           [lockupRef.current, counterWrapRef.current],
           {
             opacity: 0,
             y: -16,
-            duration: 0.65,
+            duration: 0.68,
             ease: 'power2.inOut',
           },
-          7.58
+          9.02
         )
         .to(
           root,
           {
             opacity: 0,
             scale: 1.03,
-            duration: 0.85,
+            duration: 0.9,
             ease: 'power2.inOut',
           },
-          7.65
+          9.1
         );
     }, root);
 
@@ -286,6 +342,8 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
             : 'Ready to explore';
 
   const filledTicks = Math.floor(progress / 10);
+  const airportRoutes = ['ZRH · SWISS', 'LHR · LONDON', 'IST · ISTANBUL', 'DXB · DUBAI', 'GYD · BAKU', 'ULH · ALULA', 'CAI · CAIRO'];
+  const activeRoute = airportRoutes[Math.min(airportRoutes.length - 1, Math.floor((progress / 100) * airportRoutes.length))];
 
   return (
     <div
@@ -334,7 +392,57 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
           strokeLinecap="round"
         />
         <circle cx="320" cy="34" r="3" fill="#F58A27" fillOpacity="0.45" />
+        {/* Crisp radial compass burst fired at 100% */}
+        <circle
+          ref={compassBurstRef}
+          cx="320"
+          cy="320"
+          r="210"
+          stroke="#F58A27"
+          strokeOpacity="0.65"
+          strokeWidth="1.5"
+          strokeDasharray="6 10"
+        />
+        {/* Gentle rotating compass/radar sweep arc */}
+        <g ref={radarSweepRef}>
+          <path
+            d="M320 320L320 34A286 286 0 0 1 463 72Z"
+            fill="url(#az-radar-sweep)"
+          />
+        </g>
+        <defs>
+          <radialGradient id="az-radar-sweep" cx="320" cy="320" r="286" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F58A27" stopOpacity="0" />
+            <stop offset="65%" stopColor="#0E7490" stopOpacity="0.04" />
+            <stop offset="100%" stopColor="#F58A27" stopOpacity="0.1" />
+          </radialGradient>
+        </defs>
       </svg>
+
+      {/* Soft drifting horizon atmosphere & subtle amber dust motes */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[11] overflow-hidden">
+        <div
+          className="ai-plane-glide absolute -left-24 top-[22%] w-64 h-24 rounded-full blur-3xl opacity-35"
+          style={{ background: 'rgba(14, 116, 144, 0.14)' }}
+        />
+        <div
+          className="ai-avatar-float absolute -right-16 bottom-[24%] w-72 h-28 rounded-full blur-3xl opacity-40"
+          style={{ background: 'rgba(245, 138, 39, 0.14)' }}
+        />
+        <span className="ai-nudge-float absolute left-[18%] top-[28%] w-1.5 h-1.5 rounded-full bg-[#F58A27]/35" />
+        <span
+          className="ai-nudge-float absolute right-[22%] top-[34%] w-2 h-2 rounded-full bg-[#1A438B]/20"
+          style={{ animationDelay: '0.8s' }}
+        />
+        <span
+          className="ai-nudge-float absolute left-[28%] bottom-[30%] w-1.5 h-1.5 rounded-full bg-[#0E7490]/25"
+          style={{ animationDelay: '1.5s' }}
+        />
+        <span
+          className="ai-nudge-float absolute right-[16%] bottom-[38%] w-1 h-1 rounded-full bg-[#F58A27]/45"
+          style={{ animationDelay: '2.1s' }}
+        />
+      </div>
 
       {/* Top row: Brand location label + Skip button */}
       <div className="relative z-30 w-full flex items-center justify-between">
@@ -411,17 +519,36 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
               <path d={LOGO_PILL_BOT} fill="#F58A27" fillRule="evenodd" />
             </g>
 
-            {/* Verbatim bilingual wordmark BLUEPRINT OUTLINE layer (visible before L -> R fill) */}
+            {/* Verbatim bilingual wordmark BLUEPRINT OUTLINE layer (Arabic traces ahead of English before L -> R fill) */}
             <g ref={outlineGroupRef}>
-              {WORDMARK_PATHS.map((d, idx) => (
+              {ARABIC_WORDMARK_PATHS.map((d, idx) => (
                 <path
-                  key={idx}
+                  key={`ar-${idx}`}
+                  ref={(el) => {
+                    arabicOutlineRefs.current[idx] = el;
+                  }}
                   d={d}
                   fill="none"
                   stroke="#1A438B"
-                  strokeOpacity="0.58"
+                  strokeOpacity="0.65"
                   strokeWidth="1.25"
                   strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              ))}
+              {ENGLISH_WORDMARK_PATHS.map((d, idx) => (
+                <path
+                  key={`en-${idx}`}
+                  ref={(el) => {
+                    englishOutlineRefs.current[idx] = el;
+                  }}
+                  d={d}
+                  fill="none"
+                  stroke="#1A438B"
+                  strokeOpacity="0.62"
+                  strokeWidth="1.25"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
                 />
               ))}
             </g>
@@ -499,6 +626,15 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
         >
           Curating journeys beyond the ordinary
         </p>
+        {/* Grand 100% golden departure stamp */}
+        <div
+          ref={departureStampRef}
+          className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#FFF4EB] via-[#FFFFFF] to-[#FFF4EB] border border-[#F58A27]/55 shadow-sm text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.22em] text-[#B45309] font-bold"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-[#F58A27]" aria-hidden="true" />
+          <span>Ready for Departure</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-[#F58A27]" aria-hidden="true" />
+        </div>
       </div>
 
       {/* Bottom Cinematic Stage Counter: status + 10-tick flight-instrument gauge + outlined-to-filled 00 -> 100 */}
@@ -506,7 +642,12 @@ export function IntroCurtain({ preloadSrc }: { preloadSrc?: string }) {
         ref={counterWrapRef}
         className="relative z-20 w-full flex items-end justify-between gap-6 pb-2"
       >
-        <div className="space-y-2.5 pb-2">
+        <div className="space-y-2 pb-2">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/80 border border-[#CBD5E1]/80 text-[10px] font-mono tracking-[0.16em] text-[#0E2247] shadow-xs">
+            <span className="text-[#64748B]">DMM</span>
+            <span className="text-[#F58A27] font-bold">→</span>
+            <span className="font-bold">{activeRoute}</span>
+          </div>
           <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#1A438B]">
             <span
               className={`w-2 h-2 rounded-full transition-colors duration-200 ${
